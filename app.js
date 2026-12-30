@@ -480,8 +480,11 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-kart
 /* ---------- Lernweg: hakt sich selbst ab, jeder Punkt lässt sich auch anklicken ---------- */
 const PUNKTE = a => [['s', 'Angesehen'], ...(a.graph ? [['l', 'Pseudocode']] : []), ...(ohneCode(a) ? [] : [[keyL(a), 'Lücken'], [keyC(), 'Selbst gecodet']])];
 function way() {
-  let last = 0; $('way').innerHTML = ALL.map(a => { const d = st(a.id).done, v = a.vl === last ? '' : 'V' + a.vl; last = a.vl; return `<li><b>${v}</b><a href="#${a.id}">${esc(a.name)}</a><div class="dots">${[['s', 'gesehen'], ...(a.graph ? [['l', 'Pseudocode']] : []), ...(ohneCode(a) ? [] : [[keyL(a), 'Lücken'], [keyC(), 'gecodet']])].map(([k, t]) => `<span class="${d[k] ? 'd' : ''}">${t}${d[k] ? ' ✓' : ''}</span>`).join('')}</div></li>`; }).join('');
+  let last = 0; const S = [['s', 'Angesehen'], ['l', 'Lücken gefüllt'], ['c', 'Selbst gecodet']].map(([k, t]) => { const P = ALL.flatMap(a => PUNKTE(a).filter(p => p[0][0] === k).map(p => !!st(a.id).done[p[0]])); return [t, P.filter(Boolean).length, P.length]; });
+  $('stand').innerHTML = S.map(([t, n, m]) => `<div><b>${t}</b><span>${n} von ${m}</span><div class="balken" role="img" aria-label="${n} von ${m} ${t}"><i style="width:${m ? n / m * 100 : 0}%"></i></div></div>`).join('');
+  $('way').innerHTML = ALL.map(a => { const d = st(a.id).done, v = a.vl === last ? '' : 'V' + a.vl; last = a.vl; return `<li><b>${v}</b><a href="#${a.id}">${esc(a.name)}</a><div class="dots">${PUNKTE(a).map(([k, t]) => `<button type="button" data-a="${a.id}" data-p="${k}" aria-pressed="${!!d[k]}">${t}</button>`).join('')}</div></li>`; }).join('');
 }
+$('way').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const { a, p } = b.dataset, d = st(a).done; if (d[p]) delete d[p]; else d[p] = 1; save(a); way(); const q = $('way').querySelector(`[data-a="${a}"][data-p="${p}"]`); if (q) q.focus({ preventScroll: true }); };
 function open(id, m) {
   stop(); B = byId[id] || ALL[0]; if (B.von) { merkWahl(byId[B.von], B.opt); B = byId[B.von]; } mode = m || 's'; if (ohneCode(B)) mode = 's'; $('t-c').hidden = ohneCode(B); A = pick(B, mode); hint = 0; try { localStorage.setItem('ad-labor-zuletzt', A.id); } catch { /* egal */ }
   $('algo').value = B.id; $('name').textContent = A.name; $('zeit').textContent = A.zeit; const i = ALL.indexOf(B); $('prev').disabled = !i; $('next').disabled = i === ALL.length - 1;

@@ -127,8 +127,9 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 .way li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center;border-top:1px solid var(--line)}
 .way li>b{font-family:"Red Hat Display";font-size:19px}
 .way a{color:inherit;text-decoration-color:var(--line);text-underline-offset:4px;padding:11px 0;font-weight:500}
-.dots{display:flex;gap:6px;font-size:13px}.dots span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--mut)}
-.dots .d{background:var(--act);color:var(--actink);border-color:var(--act)}
+.dots{display:flex;flex-wrap:wrap;gap:6px}.dots button{min-height:36px;font-size:14px;border-radius:99px;padding:0 13px;color:var(--mut)}.dots button::before{content:"";display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.dots [aria-pressed=true]{background:var(--act);color:var(--actink);border-color:var(--act)}.dots [aria-pressed=true]::before{content:"✓";border:0;font-size:14px;line-height:12px;font-weight:700}
+.stand{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 30px;margin-top:20px}.stand>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}.stand span{color:var(--mut)}.balken{flex:1 1 100%;height:10px;border-radius:99px;background:light-dark(#d5def2,#2b3654);overflow:hidden}.balken i{display:block;height:100%;background:var(--act);border-radius:99px;transition:width .3s}
 .sm{color:var(--mut);font-size:15px}
 @container(max-width:640px){.paar{grid-template-columns:minmax(0,1fr)}.reihe span{width:100%}.tafel thead{display:none}.tafel tr{display:block;border-top:1px solid var(--line);padding:9px 0}.tafel tbody th,.tafel td{display:block;width:auto;border:0;padding:1px 0}.tafel td:empty{display:none}.tafel td::before{content:attr(data-t) ": ";color:var(--mut)}}
 @media(max-width:860px){.gruppe{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.code{max-height:46vh}.view{min-height:200px}}
@@ -156,7 +157,9 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 <section class="info"><div class="wrap cols" id="info"></div></section>
 <section class="klausur" id="klausurteil" hidden><div class="wrap"><h2>Aufgaben aus Klausur und Übung</h2><p class="sm" id="klausurhinweis"></p><div class="karten" id="aufgaben"></div></div></section>
 <section class="way"><div class="wrap"><h2>Lernweg in Vorlesungsreihenfolge</h2>
-<p class="sm" style="margin-top:8px;max-width:70ch">Pro Algorithmus: erst den Ablauf ansehen, bei Fragen „Zeile für Zeile“ nachschauen, dann die Lücken füllen, dann mit leerem Editor selbst schreiben. Ein Schritt gilt als geschafft, wenn der Ablauf bis zum Ende gelaufen ist, alle Lücken stimmen oder alle Tests grün sind. Lücken und eigener Code zählen für C++ und Java getrennt. Dein Stand bleibt nur in diesem Browser.</p>
+<p class="sm" style="margin-top:8px;max-width:70ch">Pro Algorithmus: erst den Ablauf ansehen, bei Fragen „Zeile für Zeile“ nachschauen, dann die Lücken füllen, dann mit leerem Editor selbst schreiben. Die Haken setzen sich von selbst, wenn der Ablauf bis zum Ende gelaufen ist, alle Lücken stimmen oder alle Tests grün sind.</p>
+<p class="sm" style="margin-top:8px;max-width:70ch">Du kannst jeden Punkt auch selbst anklicken, zum Beispiel wenn du etwas auf Papier geübt hast. Ein zweiter Klick nimmt den Haken wieder weg. Lücken und eigener Code zählen für C++ und Java getrennt. Dein Stand wird in diesem Browser gespeichert und ist nach dem Schließen noch da, auf anderen Geräten aber nicht.</p>
+<div class="stand" id="stand"></div>
 <ol id="way"></ol></div></section>
 <script src="engine.js"></script><script src="algos.js"></script><script src="algos-java.js"></script><script src="heap.js"></script><script src="varianten.js"></script><script src="graphs.js"></script><script src="graph-code.js"></script><script src="szenen.js"></script><script src="teilsummen.js"></script><script src="klausuren.js"></script><script src="app.js"></script>
 </body></html>
