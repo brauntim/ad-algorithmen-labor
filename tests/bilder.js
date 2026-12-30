@@ -1,0 +1,35 @@
+/* Zeichnet jedes Bild jeder Lektion (ohne Browser, nur die Bildbeschreibung) und sucht nach Lücken: undefined, NaN, doppelte Namen, Dinge außerhalb der Bühne. */
+const { pruefe, schritte } = require('./hilfe');
+const KAPUTT = /undefined|NaN|\[object|Infinity/, BREITEN = [310, 760];
+
+function fehlerIm(bild, breite) {
+  const namen = new Set(), rand = Math.max(breite, bild.W || 0) + 1;
+  if (!Number.isFinite(bild.H)) return 'Höhe fehlt';
+  for (const d of bild.items) {
+    if (namen.has(d.id)) return `„${d.id}“ kommt doppelt vor`;
+    namen.add(d.id);
+    if (KAPUTT.test([d.t, d.sub, d.c, d.z].join(' '))) return `Text oder Klasse in „${d.id}“: ${[d.t, d.sub, d.c, d.z]}`;
+    const Z = d.k === 'line' ? [d.x, d.y, d.x2, d.y2] : [d.x, d.y];
+    if (!Z.every(Number.isFinite)) return `Koordinaten von „${d.id}“: ${Z}`;
+    if (d.k !== 'line' && (d.x < -1 || d.x > rand || d.y < -1 || d.y > bild.H + 1)) return `„${d.id}“ liegt außerhalb: ${Z} bei ${rand} × ${bild.H}`;
+  }
+  return '';
+}
+
+for (const a of ALGOS) for (const v of [a, a.java]) for (const eingabe of [v.start, v.tests[v.tests.length - 1]]) {
+  if (v.id === 'avl-baum' && v.lang === 'java') continue;       // die Oberfläche zeigt hier die Bilder des C++-Laufs
+  const r = schritte(v, eingabe);
+  for (const fein of [false, true]) {
+    const name = `${v.id} ${v.lang} ${fein ? 'Zeile für Zeile' : 'Ablauf'}`;
+    let problem = r.error ? r.error.msg : '', bilder = [];
+    if (!problem) bilder = Szenen.rahmen(v, r.steps, { fein, own: false, res: r.result.ergebnis, eingabe, satz: s => s.note || '' });
+    if (!problem && !bilder.length) problem = 'keine Bilder';
+    bilder.forEach((f, i) => {
+      if (problem) return;
+      if (KAPUTT.test(f.cap) || KAPUTT.test(f.phase || '')) problem = `Bild ${i}, Satz: ${f.cap}`;
+      if (!fein && !f.cap) problem = `Bild ${i} hat keinen Satz`;
+      if (f.bild) for (const w of BREITEN) { const p = fehlerIm(f.bild(w), w); if (p && !problem) problem = `Bild ${i} bei Breite ${w}: ${p}`; }
+    });
+    pruefe(name, !problem, problem);
+  }
+}
