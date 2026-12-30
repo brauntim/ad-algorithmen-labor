@@ -27,6 +27,13 @@ const done = k => { k = k === 'l' ? keyL(B, A.graph) : k === 'c' ? keyC() : k; c
 
 /* ---------- Eingaben ---------- */
 const parseField = (f, v) => {
+  if (A.matrix && Array.isArray(f[2])) {
+    const M = String(v).split(/[;\n]/).map(z => z.split(/[\s,]+/).filter(Boolean).map(Number)).filter(z => z.length);
+    if (!M.length || M.flat().some(x => !Number.isInteger(x) || Math.abs(x) > 99)) throw Error('Bitte ganze Zahlen von −99 bis 99 eingeben, die Zeilen mit ; trennen.');
+    if (M.some(z => z.length !== M[0].length)) throw Error(`Alle Zeilen müssen gleich lang sein. Zeile 0 hat ${M[0].length} Werte, Zeile ${M.findIndex(z => z.length !== M[0].length)} hat ${M.find(z => z.length !== M[0].length).length}.`);
+    if (M.length > 6 || M[0].length > 8) throw Error('Höchstens 6 Zeilen und 8 Spalten, sonst wird es unübersichtlich.');
+    return M;
+  }
   if (Array.isArray(f[2])) {
     const a = String(v).split(/[\s,;]+/).filter(Boolean).map(Number);
     if (!a.length || a.some(x => !Number.isInteger(x) || Math.abs(x) > 999)) throw Error('Bitte ganze Zahlen eingeben, getrennt durch Leerzeichen.');
@@ -45,7 +52,7 @@ const parseField = (f, v) => {
 const inputs = () => ({ ...A.start, ...(st(A.id).inp || {}) });
 
 /* ---------- Ausführen ---------- */
-const opt = x => ({ lang: A.lang, quiet: A.quiet, notes: A.notes, watch: 1, ...x });
+const opt = x => ({ lang: A.lang, quiet: A.quiet, notes: A.notes, hilfs: A.hideArr, watch: 1, ...x });
 function load(code) {
   stop(); runErr = null; own = code !== undefined; let r0 = null;
   if (A.graph) steps = A.steps;
@@ -68,7 +75,7 @@ function bilder(r) {
   sicht = st1; fr = Szenen.rahmen(v, st1, { own, fein, res, eingabe: inputs(), satz: s => satz(s, st1) }); fr.v = v; fr.fremd = st1 !== steps;
   if (buehne) buehne.leer(); idx = 0; $('pos').max = Math.max(0, fr.length - 1);
   const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [['node hell', 'Knoten'], ['zug', 'Kante wird geprüft'], ['hell', 'gehört zum Baum']] : A.id === 'bellman-ford' ? [['zug', 'Kante wird geprüft'], ['hell', 'Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran']]) : f;
-  const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || A.view === 'heap' && !own);
+  const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe'].includes(A.view) && !own);
   $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
   document.body.classList.toggle('breit', mode === 's' && !fein); draw();
 }
@@ -314,7 +321,8 @@ function codeView() {
   <textarea id="edit" aria-label="Dein Code" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(st(A.id)[codeKey()] || skeleton())}</textarea>
   <div class="act"><button class="go" id="run">Ausführen und testen</button><button id="hint">${hint < 4 ? 'Hinweis: ' + HN[hint] : 'Alle Hinweise gezeigt'}</button><button id="reset">Neu anfangen</button></div><div class="res" id="res" role="status"></div><div id="hints">${hintHtml()}</div>`;
 }
-const show = t => t.name || Object.values(t).map(v => Array.isArray(v) ? '[' + v.join(', ') + ']' : `„${v}“`).join(' und ');
+const feldText = v => '[' + v.map(x => Array.isArray(x) ? feldText(x) : x).join(', ') + ']';
+const show = t => t.name || Object.values(t).map(v => Array.isArray(v) ? feldText(v) : `„${v}“`).join(' und ');
 const resText = r => r.result.ergebnis !== undefined ? r.result.ergebnis : r.out ? (B.graph ? r.out.trim().split(/\s*\n/).join(' | ') : r.out.trim().split('\n').slice(-1)[0].trim()) || 'leer' : r.result.a ? '[' + r.result.a.join(', ') + ']' : 'nichts';
 function runOwn() {
   const code = $('edit').value; st(A.id)[codeKey()] = code; save(A.id); load(code);
@@ -345,13 +353,18 @@ function panel() {
     $('reset').onclick = () => { if (!armed) { armed = 1; $('reset').textContent = 'Wirklich löschen?'; setTimeout(() => { armed = 0; if ($('reset')) $('reset').textContent = 'Neu anfangen'; }, 3000); return; } e.value = skeleton(); e.oninput(); $('res').textContent = ''; };
   }
 }
+const zeig = v => !Array.isArray(v) ? v : Array.isArray(v[0]) ? v.map(z => z.join(' ')).join(' ; ') : v.join(' ');
 function form() {
   const f = $('form'); if (A.graph || !A.felder.length) { f.innerHTML = ''; f.hidden = true; return; } f.hidden = false; const v = inputs();
-  f.innerHTML = A.felder.map(x => `<label>${esc(x[1])}<input id="in-${x[0]}" value="${esc(Array.isArray(v[x[0]]) ? v[x[0]].join(' ') : v[x[0]])}" autocomplete="off"></label>`).join('') + `<button>Übernehmen</button><button type="button" id="demo">${A.demoText || 'Folienbeispiel'}</button><div id="inerr" role="status"></div>`;
+  f.innerHTML = A.felder.map(x => `<label>${esc(x[1])}<input id="in-${x[0]}" value="${esc(zeig(v[x[0]]))}" autocomplete="off"></label>`).join('') + `<button>Übernehmen</button><button type="button" id="demo">${A.demoText || 'Folienbeispiel'}</button><div id="inerr" role="status"></div>`;
   f.onsubmit = e => { e.preventDefault(); try { const o = {}; A.felder.forEach(x => o[x[0]] = parseField(x, $('in-' + x[0]).value)); if (A.pruefe) A.pruefe(o); st(A.id).inp = o; save(A.id); $('inerr').textContent = ''; load(mode === 'c' && $('edit') && own ? $('edit').value : undefined); } catch (x) { $('inerr').textContent = x.message; } };
   if (A.chips) {
-    f.insertAdjacentHTML('afterbegin', `<div class="ops"><b>Welche Operation soll ich zeigen?</b>${A.chips(v).map(([t, o]) => `<button type="button" data-o="${esc(o)}" aria-pressed="${o === v.ops}">${esc(t)}</button>`).join('')}</div>`); f.insertAdjacentHTML('beforeend', `<p class="hilfe">${esc(A.hilfe)}</p>`);
-    f.querySelector('.ops').onclick = e => { const o = e.target.dataset.o; if (!o) return; st(A.id).inp = { ...inputs(), ops: o }; save(A.id); form(); load(mode === 'c' && $('edit') && own ? $('edit').value : undefined); spiel(); };
+    const C = A.chips(v).map(([t, o, von]) => ({ t, o: typeof o === 'string' ? { ops: o } : o, von })), an = c => Object.keys(c.o).every(k => JSON.stringify(c.o[k]) === JSON.stringify(v[k]));
+    const knopf = c => `<button type="button" data-c="${C.indexOf(c)}" aria-pressed="${an(c)}">${esc(c.t)}</button>`, akt = C.find(c => an(c) && c.von === 'klausur'), karte = akt && (KLAUSUREN[B.id] || []).find(k => akt.t.startsWith(k.wo));
+    f.insertAdjacentHTML('afterbegin', `<div class="ops"><b>${esc(A.chipsFrage || 'Welche Operation soll ich zeigen?')}</b>${C.some(c => c.von) ? [['vorlesung', 'in der Vorlesung genannt, Code von mir'], ['klausur', 'so in einer alten Klausur'], ['eigen', 'von mir dazu']].map(([k, t]) => { const G = C.filter(c => c.von === k); return G.length ? `<div class="gruppe"><span>${mk(k)} ${t}</span><div>${G.map(knopf).join('')}</div></div>` : ''; }).join('') : C.map(knopf).join('')}</div>`);
+    if (karte) f.querySelector('.ops').insertAdjacentHTML('beforeend', `<p class="hilfe"><b>Aufgabe:</b> ${karte.f.map(x => typeof x === 'string' ? fett(x) : '').join(' ')} <a href="#karte-${KLAUSUREN[B.id].indexOf(karte)}" data-karte="${KLAUSUREN[B.id].indexOf(karte)}">Zur Lösung</a></p>`);
+    if (A.hilfe) f.insertAdjacentHTML('beforeend', `<p class="hilfe">${esc(A.hilfe)}</p>`);
+    f.querySelector('.ops').onclick = e => { const k = e.target.closest('[data-c]'); if (!k) return; st(A.id).inp = { ...inputs(), ...C[k.dataset.c].o }; save(A.id); form(); const q = $('form').querySelector(`[data-c="${k.dataset.c}"]`); if (q) q.focus({ preventScroll: true }); load(mode === 'c' && $('edit') && own ? $('edit').value : undefined); spiel(); };
   }
   $('demo').onclick = () => { delete st(A.id).inp; save(A.id); form(); load(own && $('edit') ? $('edit').value : undefined); };
 }

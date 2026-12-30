@@ -34,8 +34,10 @@ A.push({
 const MTS = [-13, 25, 34, 12, -3, 7, -87, 28, -77, 11];
 const mts = f => i => `int main() { ${arr('a', i.a)} int ergebnis = ${f}(a,${i.a.length}); }`;
 const mtsT = [[-13, 25, 34, 12], [-5, -2, -9], [1, 2, 3], [4, -10, 6, 1], [7]].map(a => ({ a }));
+const mtsB = [['Folge der Folie', MTS], ['Kurze Folge', MTS.slice(0, 6)], ['Nur negative Werte', [-8, -3, -6, -2, -5]], ['Beste Folge ganz rechts', [7, -87, 28, -77, 11, -13, 25, 34, 12, -3]]].map(([t, a]) => [t, { a }]);
+const mtsF = 'Welche Folge soll ich zeigen?';
 A.push({
-  id: 'maxteilsum1', name: 'MaxTeilSum1 (naiv)', vl: 3, src: [[3, 20], [4, 5]], view: 'cells', ptr: 'i j k', range: ['i', 'j'], zeit: 'Worst Case Θ(n³), kubisch',
+  id: 'maxteilsum1', name: 'MaxTeilSum1 (naiv)', vl: 3, src: [[3, 20], [4, 5]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i j k', range: ['i', 'j'], zeit: 'Worst Case Θ(n³), kubisch',
   code: `int MaxTeilsum1(int a[],int n) {
   int i, j, k, sum, max = int.MinValue;
   for (i=0; i<n; i++) {
@@ -53,7 +55,7 @@ A.push({
   pseudo: ['Für jeden Anfang i', '  Für jedes Ende j ab i', '    summiere a[i] bis a[j]', '    falls Summe > max: max = Summe'],
 });
 A.push({
-  id: 'maxteilsum2', name: 'MaxTeilSum2', vl: 3, src: [[3, 23], [4, 7]], view: 'cells', ptr: 'i j', range: ['i', 'j'], zeit: 'Worst Case Θ(n²), quadratisch',
+  id: 'maxteilsum2', name: 'MaxTeilSum2', vl: 3, src: [[3, 23], [4, 7]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i j', range: ['i', 'j'], zeit: 'Worst Case Θ(n²), quadratisch',
   code: `int MaxTeilsum2(int a[],int n) {
   int i, j, sum, max = int.MinValue;
   for (i=0; i<n; i++) {
@@ -71,7 +73,7 @@ A.push({
   pseudo: ['Für jeden Anfang i', '  sum = 0', '  Für jedes Ende j ab i', '    addiere a[j] auf sum', '    falls sum > max: max = sum'],
 });
 A.push({
-  id: 'maxteilsum3', name: 'MaxTeilSum3 (linear)', vl: 3, src: [[3, 24], [3, 25], [4, 8]], view: 'cells', ptr: 'i', zeit: 'Worst Case Θ(n), linear',
+  id: 'maxteilsum3', name: 'MaxTeilSum3 (linear)', vl: 3, src: [[3, 24], [3, 25], [4, 8]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i', zeit: 'Worst Case Θ(n), linear',
   rowsVars: ['i', 'aktSum', 'max'],
   code: `int MaxTeilsum3(int a[],int n) {
   int i, s, max = int.MinValue, aktSum = ⟦0⟧;
@@ -137,7 +139,7 @@ A.push({
   pseudo: ['Falls n = 1: Ring von Stab 1 auf Stab 2', 'Sonst', '  n−1 Ringe von Stab 1 auf Stab 3 (Stab 2 hilft)', '  Ring von Stab 1 auf Stab 2', '  n−1 Ringe von Stab 3 auf Stab 2 (Stab 1 hilft)'],
 });
 A.push({
-  id: 'maxteilsum4', name: 'MaxTeilSum4 (Divide & Conquer)', vl: 4, src: [[4, 33], [5, 3]], view: 'cells', ptr: 'i', range: ['f', 'l'], zeit: 'T(n) = 2T(n/2) + n, also Θ(n log n)',
+  id: 'maxteilsum4', name: 'MaxTeilSum4 (Divide & Conquer)', vl: 4, src: [[4, 33], [5, 3]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i', range: ['f', 'l'], zeit: 'T(n) = 2T(n/2) + n, also Θ(n log n)',
   code: `int MaxTeilsum4(int a[],int f, int l) {
   int n = l - f + 1;
   if (n == 1) return a[f];                      //@ Trivialproblem: nur a[{f}].|Teilfeld a[{f}..{l}] hat {n} Werte, also teilen.
@@ -163,6 +165,47 @@ A.push({
   idee: 'Das Feld ist halbiert. Wo kann die beste Teilfolge liegen? Es gibt drei Möglichkeiten.',
   konzept: 'Ganz links, ganz rechts oder über die Mitte. Für „über die Mitte“ läufst du von der Mitte aus nach links und nach rechts und merkst dir jeweils die beste Randsumme.',
   pseudo: ['Falls nur ein Wert: gib ihn zurück', 'Divide: teile in zwei Teile', 'beste Randsumme links (von der Mitte nach links)', 'beste Randsumme rechts (von der Mitte nach rechts)', 'Conquer und Merge: Maximum aus links, rechts, Randsumme1 + Randsumme2'],
+});
+/* Matrix: Eingabe a = Feld von Zeilen */
+const matT = [[[5, -2, -1, -3], [-1, 4, 2, 2], [-5, 4, -3, 4]], [[-2, -3], [-1, -4]], [[1, 2], [3, 4]], [[3, -7, 2]], [[-4], [6], [-1], [2]], [[1, 2, -1, -4, -20], [-8, -3, 4, 2, 1], [3, 8, 10, 1, 3], [-4, -1, 1, 7, -6]]].map(a => ({ a }));
+A.push({
+  id: 'maxteilsum2d', name: 'MaxTeilSum2D (Matrix)', vl: 4, src: [], quelle: 'Übungsblatt 2, Aufgabe 3', herkunft: 'eigener Code zur Übungsaufgabe, nicht von der Folie', view: 'summe', matrix: 1, zeit: 'Θ(m² · n) bei m Zeilen und n Spalten, bei n × n also Θ(n³)',
+  code: `int getMax(int **a, int m, int n) {
+  int i, j, z;
+  int s;               // Summe, wenn man verlängert
+  int max = int.MinValue;
+  int lokalSum = 0;
+
+  for (j=0; j < m; j++) {   // erste Zeile des Bandes
+    int *testArray = new int[⟦n⟧];
+    for (i = 0; i < n; i++) testArray[i] = ⟦0⟧;   //@ Ein neues Band beginnt leer: testArray[{i}] = 0.
+
+    for (z = ⟦j⟧; z < m; z++) {   // letzte Zeile des Bandes
+
+      lokalSum = ⟦0⟧;              //@ MaxTeilSum3 fängt für das Band von Zeile {j} bis {z} vorne an.
+
+      for (i = 0; i < n; i++) {   // alle Spalten
+
+        testArray[i]+=⟦a[z][i]⟧;                  //@ Nur Zeile {z} kommt dazu: Spalte {i} hat im Band jetzt die Summe {testArray[i]}.
+
+        s = ⟦lokalSum + testArray[i]⟧;            //@ Verlängern würde {s} ergeben.
+        if (⟦s > testArray[i]⟧) lokalSum = s;     //@ Verlängern lohnt sich: {s} statt {testArray[i]}.|Neu anfangen: {testArray[i]} statt {s}.
+        else lokalSum = ⟦testArray[i]⟧;
+        if (⟦lokalSum > max⟧) max = lokalSum;     //@ Neues Maximum: {lokalSum}.|Das Maximum bleibt {max}.
+
+      }
+    }
+    delete [] testArray;   // in C++ selbst aufräumen
+  }
+  return max;
+}`,
+  felder: [['a', 'Matrix, Zeilen mit ; trennen', matT[0].a]], tests: matT, demoText: 'Beispiel laden',
+  chips: () => [['3 × 4', matT[0].a], ['4 × 5', [[2, 2, -5, -1, 1], [-1, 2, -1, 2, 2], [-5, 3, 3, -3, 4], [1, -4, -4, 6, -5]]], ['Alle negativ', matT[1].a], ['Alle positiv', matT[2].a]].map(([t, a]) => [t, { a }]), chipsFrage: 'Welche Matrix soll ich zeigen?',
+  driver: i => `int main() { ${i.a.map((z, k) => arr('z' + k, z)).join(' ')} int *a[${i.a.length}]={${i.a.map((_, k) => 'z' + k).join(',')}}; int ergebnis = getMax(a,${i.a.length},${i.a[0].length}); }`,
+  fix: 'Auf den Folien gibt es dazu keinen Code, die Aufgabe steht auf Übungsblatt 2. Die Java-Fassung ist eine eigene Lösung, diese C++-Fassung ist daraus übertragen. In C++ kennt ein Feld seine Länge nicht, darum kommen m und n als Parameter dazu. testArray muss man selbst mit 0 füllen und am Ende mit delete [] freigeben.',
+  idee: 'Halte die erste und die letzte Zeile des Rechtecks fest. Welches Problem bleibt dann übrig?',
+  konzept: 'Zwei Zeilen j und z festhalten und alles dazwischen spaltenweise zu einer einzigen Zeile addieren (testArray). Die beste Teilfolge dieser Zeile ist das beste Rechteck mit genau diesen Zeilen, und die findet MaxTeilSum3 in einem Durchlauf. Rückt z um eins weiter, muss nur die neue Zeile dazu addiert werden. Darum reicht Θ(m² · n) statt aller Rechtecke einzeln.',
+  pseudo: ['Für jede erste Zeile j', '  testArray = lauter Nullen', '  Für jede letzte Zeile z ab j', '    lokalSum = 0', '    Für jede Spalte i', '      addiere a[z][i] auf testArray[i]', '      MaxTeilSum3-Schritt mit testArray[i]', '      falls lokalSum > max: max = lokalSum'],
 });
 
 /* ---------------- Vorlesung 6 bis 9: Sortieren ---------------- */
