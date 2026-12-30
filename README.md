@@ -46,6 +46,7 @@ Enthalten sind maximale Teilsumme, Sortierverfahren, Heap-Operationen, Rekursion
 
 ```
 node tests/test.js
+node tests/echt.js   # Gegenprobe mit g++ und Java
 ```
 
 Braucht nur Node.js und dauert etwa 10 Sekunden. Geprüft wird unter anderem:
