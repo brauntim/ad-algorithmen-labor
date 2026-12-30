@@ -33,3 +33,17 @@ for (const a of ALGOS) for (const v of [a, a.java]) for (const eingabe of [v.sta
     pruefe(name, !problem, problem);
   }
 }
+
+/* Quicksort, Zeile für Zeile: Ein leeres Teilfeld (f > l) leuchtet nicht, und nach der Rückkehr bleibt markiert, was endgültig steht */
+for (const a of ALGOS.filter(x => (x.von || x.id) === 'quicksort')) for (const v of [a, a.java]) for (const eingabe of [v.start, ...v.tests]) {
+  const r = schritte(v, eingabe), B = Szenen.rahmen(v, r.steps, { fein: true, own: false, eingabe, satz: () => '' }), wert = (s, n) => { const x = s.vars.find(q => q.n === n); return x && x.v !== '?' ? +x.v : undefined; };
+  const soll = r.result.a.map(String); let problem = '';
+  B.forEach((f, k) => {
+    const s = r.steps[f.i], von = wert(s, 'f'), bis = wert(s, 'l'), S = f.bild(760).items.filter(d => d.k === 'bar').sort((p, q) => p.x - q.x);
+    if (problem || von === undefined || bis === undefined) return;
+    if (von > bis && S.some(d => !/aus|fertig/.test(d.c))) problem = `Bild ${k}: leeres Teilfeld leuchtet`;
+    S.forEach((d, i) => { if (/fertig/.test(d.c) && String(d.t) !== soll[i]) problem = `Bild ${k}: Index ${i} ist zu früh als fertig markiert`; });
+    if (k === B.length - 1 && S.some(d => !/fertig|zug/.test(d.c))) problem = 'Am Ende ist nicht alles fertig';
+  });
+  pruefe(`${v.id} ${v.lang} [${eingabe.a}]: leere Teilfelder und fertige Werte`, !problem, problem);
+}

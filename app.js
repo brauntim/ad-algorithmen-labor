@@ -77,7 +77,7 @@ function bilder(r) {
   if (buehne) buehne.leer(); idx = 0; $('pos').max = Math.max(0, fr.length - 1);
   const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [['node hell', 'Knoten'], ['zug', 'Kante wird geprüft'], ['hell', 'gehört zum Baum']] : A.id === 'bellman-ford' ? [['zug', 'Kante wird geprüft'], ['hell', 'Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran']]) : f;
   const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe'].includes(A.view) && !own);
-  $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
+  $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && (A.von || A.id) === 'quicksort' ? [['fertig', 'steht endgültig']] : []), ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
   document.body.classList.toggle('breit', mode === 's' && !fein); draw();
 }
 const out = r => r.error ? null : JSON.stringify([r.result.ergebnis, r.result.a, r.out]);
@@ -195,10 +195,12 @@ function satz(s, alle) {
   if (s.kind === 'ruf') return `${zurueck}<b class="ruf">↪ Sprung:</b> Zeile ${s.line} ruft ${c(s.ziel)} auf. ${hier ? c(hier.label) + ' wartet so lange hier.' : ''}`;
   if (s.kind === 'call' && s.kette.length > 1) return `<b class="ruf">↪ Angekommen</b> in ${c(hier.label)}.`;
   const t = zeilensatz(s, alle).replace(/^Der Aufruf ist zurück(\. |, weiter geht es hier\.$)/, '');
-  return zurueck + (t || `Weiter in ${c(hier ? hier.label : '')}, Zeile ${s.line}.`);
+  const g = /^Quicksort\(f=(-?\d+), ?l=(-?\d+)\)$/.exec(fertig), stand = g ? (+g[1] > +g[2] ? 'Dort gab es nichts zu tun. ' : `Index ${g[1]}${g[1] === g[2] ? '' : ' bis ' + g[2]} ist jetzt fertig sortiert. `) : '';
+  return zurueck + stand + (t || `Weiter in ${c(hier ? hier.label : '')}, Zeile ${s.line}.`);
 }
 function zeilensatz(s, alle) {
   if (s.kind === undefined) return esc(s.note);
+  if (s.kind === 'cond' && !s.res && /Höchstens ein Wert/.test(s.note)) { const f = V(s, 'f'), l = V(s, 'l'); return `<b class="n">Nein.</b> ${+f > +l ? `f = ${f} ist größer als l = ${l}: Das Teilfeld ist leer, es gibt nichts zu tun.` : `f und l sind beide ${f}: Ein einzelner Wert ist schon sortiert.`}`; }
   if (s.note) return (s.kind === 'cond' ? `<b class="${s.res ? 'y' : 'n'}">${s.res ? 'Ja.' : 'Nein.'}</b> ` : '') + esc(s.note);
   const zeile = A.full && !own ? A.full.split('\n')[s.line - 1] || '' : shown.split('\n')[s.line - 1] || '', p = alle[s.nr === undefined ? alle.indexOf(s) - 1 : s.nr - 1], c = x => `<code>${esc(x)}</code>`;
   if (s.kind === 'call') { const q = s.stack[s.stack.length - 1] || ''; return `${c(q.split('(')[0])} startet${/\(.+\)/.test(q) ? ' mit ' + c(q.replace(/^[^(]*\(|\)$/g, '').replace(/=/g, ' = ')) : ''}.`; }
