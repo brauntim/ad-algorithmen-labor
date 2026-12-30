@@ -84,19 +84,40 @@
         mods(); if (!isTypeName(0)) throw new CodeFehler(`Parameter ohne Typ bei „${cur().v}“`, cur().line);
         const b = base(); let ptr = stars(b); const ref = !!eat('&');
         const name = cur().k === 'id' ? ident() : '';
-        if (eat('[')) { if (!is(']')) expr(); need(']'); ptr++; }
-        ps.push({ name, t: { base: b, ptr }, ref });
+        let n = 0, fest = false;
+        while (eat('[')) {
+          if (!is(']')) { expr(); if (n) fest = true; }
+          else if (n && !J) throw new CodeFehler(`In C++ darf nur die erste Klammer leer sein: ${b} ${name}[][4]. Mit beliebiger Größe geht es so: ${b} **${name}, int m, int n`, cur().line);
+          need(']'); n++;
+        }
+        ps.push({ name, t: { base: b, ptr: ptr + n }, ref, fest });
         if (!eat(',')) break;
       }
       need(')'); return ps;
+    }
+    // { 1, 2, 3 } oder { {1, 2}, {3, 4} }
+    function klammer() {
+      const xs = []; need('{');
+      while (!is('}')) { xs.push(is('{') ? { k: 'liste', line: cur().line, xs: klammer() } : assign()); if (!eat(',')) break; }
+      need('}'); return xs;
     }
     function declarators(b, line) {
       const ds = [], jp = J ? stars(b) : 0;
       do {
         const ptr = J ? jp : stars(b), name = ident(), d = { name, t: { base: b, ptr }, line };
         if (J && is('[')) { if (!isAt(1, ']')) throw new CodeFehler(`In Java steht die Größe bei new: int[] ${name} = new int[…];`, cur().line); d.t.ptr += dims(); }
-        else if (eat('[')) { d.size = is(']') ? null : expr(); need(']'); d.t = { base: b, ptr: ptr + 1 }; d.array = true; }
-        if (eat('=')) { if (is('{')) { p++; d.list = []; d.array = true; while (!is('}')) { d.list.push(assign()); if (!eat(',')) break; } need('}'); } else d.init = assign(); }
+        else if (is('[')) {                                              // C++: int a[5] oder int a[3][4]
+          d.sizes = []; d.array = true;
+          while (eat('[')) {
+            if (is(']') && d.sizes.length) throw new CodeFehler(`In C++ darf nur die erste Klammer leer sein: ${b} ${name}[][4] = …`, cur().line);
+            d.sizes.push(is(']') ? null : expr()); need(']');
+          }
+          d.t = { base: b, ptr: ptr + d.sizes.length };
+        }
+        if (eat('=')) {
+          if (is('{')) { d.list = klammer(); d.array = true; }
+          else { d.init = assign(); if (d.sizes && !(d.init.k === 'lit' && typeof d.init.v === 'string')) throw new CodeFehler(`So legt man in C++ kein Feld an. Schreib ${b} *${name} = new ${b}[n]; oder ${b} ${name}[] = { … };`, line); }
+        }
         else if (is('(') && prog.classes[b] && !ptr) d.args = args();
         ds.push(d);
       } while (eat(','));
@@ -191,11 +212,16 @@
         const b = base(), ptr = J ? 0 : stars();
         if (J) {
           const kl = prog.classes[b] ? 1 : 0;
-          if (is('[') && isAt(1, ']')) { const d = dims(); need('{'); const list = []; while (!is('}')) { list.push(assign()); if (!eat(',')) break; } need('}'); return { k: 'newarr', b, ptr: d - 1 + kl, list, line: t.line }; }
-          if (eat('[')) { const n = expr(); need(']'); return { k: 'newarr', b, ptr: dims() + kl, n, line: t.line }; }
+          if (is('[') && isAt(1, ']')) { const d = dims(); return { k: 'newarr', b, ptr: d - 1 + kl, list: klammer(), line: t.line }; }
+          if (is('[')) { const ns = []; while (is('[') && !isAt(1, ']')) { p++; ns.push(expr()); need(']'); } return { k: 'newarr', b, ptr: ns.length - 1 + dims() + kl, ns, line: t.line }; }
           if (!is('(')) throw new CodeFehler(`In Java gehören Klammern dazu: new ${b}()`, t.line);
         }
-        if (eat('[')) { const n = expr(); need(']'); return { k: 'newarr', b, ptr, n, line: t.line }; }
+        if (eat('[')) {
+          const n = expr(); need(']');
+          if (is('[')) throw new CodeFehler(`In C++ legt man erst die Zeilen an: ${b} **a = new ${b}*[m]; und dann in einer Schleife a[i] = new ${b}[n];`, t.line);
+          let nullen = false; if (is('(') && isAt(1, ')') || is('{') && isAt(1, '}')) { p += 2; nullen = true; }      // new int[n]() füllt mit 0
+          return { k: 'newarr', b, ptr, ns: [n], nullen, line: t.line };
+        }
         return { k: 'new', b, args: is('(') ? args() : [], line: t.line };
       }
       return postfix();
@@ -253,7 +279,7 @@
   class Ret { constructor(v) { this.v = v; } }
 
   /* run(src, opt): führt main() aus.  opt.trace: Schritte mitschreiben, opt.quiet: Funktionen ohne Schritte,
-     opt.notes: Erklärtexte je Zeile, opt.hide: ab dieser Zeile keine Schritte (Treiber-Code) */
+     opt.notes: Erklärtexte je Zeile, opt.hilfs: Hilfsfelder, deren Vergleiche nicht zählen, opt.hide: ab dieser Zeile keine Schritte (Treiber-Code) */
   function run(src, opt = {}) {
     const J = opt.lang === 'java', prog = parse(src, J), steps = [], quiet = new Set(opt.quiet || []);
     const maxOps = opt.maxOps || 400000, maxSteps = opt.maxSteps || 4000;
@@ -262,18 +288,22 @@
     const fail = (m, l) => { throw new CodeFehler(m, l); };
     const F = () => frames[frames.length - 1];
     // Java wandelt nicht stillschweigend um; ein Cast darf es (cast = true)
-    const typname = v => typeof v === 'boolean' ? 'boolean' : v instanceof Dbl ? 'double' : typeof v === 'number' ? 'int' : typeof v === 'string' ? 'String' : v === null ? 'null' : v && v.arr ? 'ein Feld' : 'ein Objekt';
+    const typname = v => typeof v === 'boolean' ? 'boolean' : v instanceof Dbl ? 'double' : typeof v === 'number' ? 'int' : typeof v === 'string' ? 'String' : v === null ? 'null' : v && v.arr ? jt({ base: v.t.base, ptr: v.t.ptr + 1 }) : 'ein Objekt';
     const JT = { bool: 'boolean' };
-    const passt = (t, v) => t.ptr ? v === null || typeof v === 'object' && !(v instanceof Dbl) : t.base === 'int' || t.base === 'char' ? typeof v === 'number' : t.base === 'double' ? typeof v === 'number' || v instanceof Dbl : t.base === 'bool' ? typeof v === 'boolean' : t.base === 'String' ? typeof v === 'string' || v === null : true;
+    const jt = t => (JT[t.base] || t.base) + '[]'.repeat(t.ptr - (prog.classes[t.base] ? 1 : 0));
+    const passt = (t, v) => t.ptr ? v === null || !!v.arr && v.t.base === t.base && v.t.ptr + 1 === t.ptr || !!v.f && v.cls === t.base && t.ptr === 1 : t.base === 'int' || t.base === 'char' ? typeof v === 'number' : t.base === 'double' ? typeof v === 'number' || v instanceof Dbl : t.base === 'bool' ? typeof v === 'boolean' : t.base === 'String' ? typeof v === 'string' || v === null : true;
     const conv = (t, v, cast) => {
-      if (J && v !== undefined && !cast && !passt(t, v)) fail(`Der Typ passt nicht: erwartet ${(JT[t.base] || t.base) + (t.ptr && !prog.classes[t.base] ? '[]'.repeat(t.ptr) : '')}, bekommen ${typname(v)}${t.base === 'int' && v instanceof Dbl ? '. In Java brauchst du dafür einen Cast: (int)' : ''}`, jetzt);
+      if (J && v !== undefined && !cast && !passt(t, v)) fail(`Der Typ passt nicht: erwartet ${jt(t)}, bekommen ${typname(v)}${t.base === 'int' && v instanceof Dbl ? '. In Java brauchst du dafür einen Cast: (int)' : ''}`, jetzt);
       if (v === undefined || t.ptr) return v;
       if (t.base === 'int' || t.base === 'char') return typeof v === 'string' ? v : Math.trunc(num(v)) | 0;
       if (t.base === 'double') return v instanceof Dbl ? v : new Dbl(num(v));
       if (t.base === 'bool') return v === null ? false : !!num(v);
       return v;
     };
-    const cell = (t, v) => ({ t, v: conv(t, v), get() { return this.v; }, set(x) { this.v = conv(this.t, x); } });
+    /* Marken: Jeder Wert einer Startliste merkt sich seinen Platz. Bei reinen Kopien (a[i+1] = a[i], key = a[j], swap) wandert die Marke mit.
+       So lässt sich bei gleichen Werten sagen, welcher welcher ist, und damit, ob das Verfahren stabil war. */
+    let marke;
+    const cell = (t, v) => ({ t, v: conv(t, v), get() { marke = this.m; return this.v; }, set(x, m) { this.v = conv(this.t, x); this.m = m; } });
     const elem = (arr, i, line) => {
       if (arr === null) fail(J ? 'Zugriff auf ein Feld, aber die Referenz ist null (NullPointerException)' : 'Zugriff auf ein Feld, aber der Zeiger ist NULL', line);
       if (arr === undefined) fail('Dieses Feld wurde noch nicht angelegt', line);
@@ -282,7 +312,7 @@
       i = num(i);
       if (i === undefined) fail('Der Index hat noch keinen Wert', line);
       if (i < 0 || i >= arr.arr.length) fail(`Index ${i} liegt außerhalb des Feldes (erlaubt: 0 bis ${arr.arr.length - 1})${J ? ' (ArrayIndexOutOfBoundsException)' : ''}`, line);
-      return { t: arr.t, arr, i, get: () => { acc.push([arr.id, i]); return arr.arr[i]; }, set: v => { wr.push([arr.id, i]); arr.arr[i] = conv(arr.t, v); } };
+      return { t: arr.t, arr, i, get: () => { acc.push([arr.id, i]); marke = arr.m && arr.m[i]; return arr.arr[i]; }, set: (v, m) => { wr.push([arr.id, i]); arr.arr[i] = conv(arr.t, v); if (m !== undefined || arr.m) (arr.m || (arr.m = []))[i] = m; } };
     };
     const lookup = n => {
       const f = F();
@@ -304,18 +334,46 @@
       return o;
     }
     const newArr = (t, n, line) => { n = num(n); if (!(n >= 0)) fail('Die Feldgröße muss eine Zahl ≥ 0 sein', line); if (n > 100000) fail('Das Feld ist zu groß', line); return { arr: new Array(n).fill(leer(t)), t, id: ++ids }; };
-    const liste = (t, xs, line) => { const v = newArr(t, xs.length, line); xs.forEach((e, i) => elem(v, i, line).set(val(e))); return v; };
+    const liste = (t, xs, line) => {
+      const v = newArr(t, xs.length, line);
+      xs.forEach((e, i) => {
+        if (e.k === 'liste' && !t.ptr) fail('Hier ist eine geschweifte Klammer zu viel', e.line);
+        elem(v, i, line).set(e.k === 'liste' ? liste({ base: t.base, ptr: t.ptr - 1 }, e.xs, e.line) : val(e), i);
+      });
+      return v;
+    };
+    // Java: new int[m][n] legt m Zeilen mit je n Werten an
+    const neu = (t, ns, line, nullen) => {
+      const v = newArr(t, ns[0], line); if (nullen) v.arr.fill(t.ptr ? null : t.base === 'double' ? new Dbl(0) : 0);
+      if (ns.length > 1) v.arr.forEach((_, i) => v.arr[i] = neu({ base: t.base, ptr: t.ptr - 1 }, ns.slice(1), line));
+      return v;
+    };
+    // C++: int a[3][4] = {{…}, …}. Was in der Liste fehlt, ist 0. Ohne Liste haben die Werte noch keinen Inhalt.
+    const fest = (t, ns, xs, line) => {
+      const n = ns[0] === null ? (xs || []).length : ns[0], v = newArr(t, n, line);
+      if (xs && xs.length > n) fail(`In der Liste stehen ${xs.length} Werte, das Feld hat aber nur ${n} Plätze`, line);
+      if (ns.length > 1) { v.fest = true; for (let i = 0; i < n; i++) { const e = xs && xs[i]; if (e && e.k !== 'liste') fail('Jede Zeile braucht eigene geschweifte Klammern', line); v.arr[i] = fest({ base: t.base, ptr: t.ptr - 1 }, ns.slice(1), xs ? (e ? e.xs : []) : null, line); } return v; }
+      if (xs) { v.arr.fill(t.ptr ? null : t.base === 'double' ? new Dbl(0) : t.base === 'bool' ? false : 0); xs.forEach((e, i) => { if (e.k === 'liste') fail('Hier ist eine geschweifte Klammer zu viel', line); elem(v, i, line).set(val(e), i); }); }
+      return v;
+    };
 
     /* ---------- Schritte mitschreiben ---------- */
     const show = (v, t) => v === undefined ? '?' : v === null ? (J ? 'null' : 'NULL') : v instanceof Dbl ? String(Math.round(v.v * 1000) / 1000) : v === true ? 'true' : v === false ? 'false' :
       typeof v === 'object' ? (v.freed ? 'gelöscht' : v.f && v.f.val ? '→ ' + show(v.f.val.v) : v.f && v.f.u ? `(${v.f.u.v},${v.f.v.v})` : '→') : t && t.base === 'char' && !t.ptr ? (typeof v === 'string' ? v : String.fromCharCode(v)) :
         v === -2147483648 ? 'MIN' : v === 2147483647 ? 'MAX' : String(v);
     const snapNode = (o, d) => !o || d > 40 ? null : { id: o.id, v: o.f.val ? show(o.f.val.v) : '?', h: o.f.height ? o.f.height.v : undefined, gone: !!o.freed, l: o.f.left ? snapNode(o.f.left.v, d + 1) : null, r: o.f.right ? snapNode(o.f.right.v, d + 1) : null };
+    const feld = (n, v, member) => {
+      const o = { name: n, id: v.id, member, char: v.t.base === 'char', a: v.arr.map(x => show(x, v.t)) };
+      if (v.m) o.m = v.arr.map((_, i) => v.m[i]);
+      if (v.arr.some(x => x && x.arr)) { o.rows = v.arr.map(x => x && x.arr ? x.arr.map(y => show(y, x.t)) : []); o.rid = v.arr.map(x => x && x.id); }     // Matrix
+      if (v.freed) o.weg = true;
+      return o;
+    };
     function snap() {
       const f = F(), vars = [], arrays = [], ptrs = [], objs = {};
       const add = (n, c, member) => {
         const v = c.get();
-        if (v && v.arr) { if (!arrays.some(a => a.id === v.id)) arrays.push({ name: n, id: v.id, member, char: v.t.base === 'char', a: v.arr.map(x => show(x, v.t)) }); return; }
+        if (v && v.arr) { if (!arrays.some(a => a.id === v.id)) arrays.push(feld(n, v, member)); return; }
         if (v && v.f && (J ? !v.f.val : !c.t.ptr)) { const o = objs[n] = {}; Object.entries(v.f).forEach(([k, q]) => { const w = q.get(); o[k] = w && w.arr ? w.arr.map(x => show(x, w.t)) : show(w, q.t); }); return; }
         if (v && v.f) ptrs.push([n, v.id]);
         vars.push({ n, v: show(v, c.t), member });
@@ -347,6 +405,7 @@
       const [a, b] = t.split('|'); t = res === false ? (b || '') : a;
       return t.trim().replace(/\{([^}]+)\}/g, (_, x) => { try { mute++; const e = exprOf(x); const v = ev(e); mute--; return show(v, e.k === 'index' ? lv(e).t : (e.k === 'var' && lookup(e.name) || {}).t); } catch (_e) { mute--; return '?'; } });
     };
+    const wert = x => x.k === 'index' && !(opt.hilfs && x.a.k === 'var' && opt.hilfs.includes(x.a.name));      // gezählt werden Vergleiche mit Werten der Eingabe, nicht mit Hilfsfeldern
     const cacheX = {};
     const exprOf = s => cacheX[s] || (cacheX[s] = parse((J ? 'int' : 'void') + ' x(){return ' + s + ';}', J).fns[0].body.body[0].x);
     function rec(node, kind, res, rv) {
@@ -366,8 +425,9 @@
       if (frames.length > 300) fail(`Zu viele verschachtelte Aufrufe von ${fn.name}. Fehlt die Abbruchbedingung der Rekursion?`, line);
       const scope = new Map();
       fn.params.forEach((q, i) => {
-        const a = argv[i];
-        scope.set(q.name, q.ref ? a : cell(q.t, a && a.get ? a.get() : a));
+        const a = argv[i], v = a && a.get ? a.get() : a;
+        if (!J && v && v.arr && q.t.ptr > 1 && !!v.fest !== !!q.fest) fail(v.fest ? `Eine feste Matrix wie int a[3][4] passt in C++ nicht zu int **${q.name}. Entweder int ${q.name}[][4] als Parameter oder ein Feld aus Zeigern auf die Zeilen.` : `„${q.name}“ ist hier ein Feld aus Zeigern (int **). Schreib den Parameter als int **${q.name}.`, line);
+        scope.set(q.name, q.ref ? a : cell(q.t, v));
       });
       const lab = fn.params.map((q, i) => { const c = scope.get(q.name), v = c.get(); return v && v.arr ? null : q.name + '=' + show(v, c.t); }).filter(Boolean).join(', ');
       const q = quiet.has(fn.name), von = line && !(opt.hide && line >= opt.hide) ? line : 0, label = `${fn.name}(${lab})`;
@@ -426,7 +486,7 @@
         return call(fn, argv, fn.cls ? self : null, x.line);
       }
       if (!x.obj && !J) {
-        if (x.name === 'swap' && x.args.length === 2) { const a = lv(x.args[0]), b = lv(x.args[1]), h = a.get(); a.set(b.get()); b.set(h); return undefined; }
+        if (x.name === 'swap' && x.args.length === 2) { const a = lv(x.args[0]), b = lv(x.args[1]), h = a.get(), m = marke; a.set(b.get(), marke); b.set(h, m); return undefined; }
         if ((x.name === 'max' || x.name === 'min') && x.args.length === 2) { const a = ev(x.args[0]), b = ev(x.args[1]); return (x.name === 'max') === (num(a) >= num(b)) ? a : b; }
         if (x.name === 'floor') return Math.floor(num(ev(x.args[0])));
         if (x.name === 'log') return new Dbl(Math.log(num(ev(x.args[0]))));
@@ -456,7 +516,7 @@
       }
       fail('Links vom Gleichheitszeichen muss eine Variable oder ein Feldelement stehen', x.line);
     }
-    function val(x) { const v = ev(x); if (v === undefined) fail(x.k === 'var' ? `Variable „${x.name}“ hat noch keinen Wert` : 'Hier wird ein Wert benutzt, der noch nicht gesetzt ist', x.line); return v; }
+    function val(x) { const v = ev(x); if (v === undefined) fail(x.k === 'var' ? `Variable „${x.name}“ hat noch keinen Wert` : x.k === 'call' ? `„${x.name}(…)“ liefert keinen Wert. Fehlt dort ein return?` : 'Hier wird ein Wert benutzt, der noch nicht gesetzt ist', x.line); return v; }
     function arith(op, a, b, line) {
       const d = a instanceof Dbl || b instanceof Dbl, x = num(a), y = num(b);
       if (typeof x !== 'number' || typeof y !== 'number') fail(`Mit „${op}“ kann man hier nicht rechnen`, line);
@@ -464,7 +524,9 @@
       const r = op === '+' ? x + y : op === '-' ? x - y : op === '*' ? x * y : op === '/' ? x / y : x % y;
       return d ? new Dbl(r) : Math.trunc(r) | 0;
     }
-    function ev(x) {
+    const KOPIE = { var: 1, index: 1, field: 1, cond: 1, cast: 1, assign: 1 };
+    function ev(x) { const v = ev1(x); if (!KOPIE[x.k]) marke = undefined; return v; }
+    function ev1(x) {
       if (++ops > maxOps) fail('Zu viele Schritte. Vermutlich eine Endlosschleife: Wird die Schleifenvariable verändert?', x.line);
       if (x.line) jetzt = x.line;
       switch (x.k) {
@@ -484,10 +546,10 @@
         case 'comma': ev(x.a); return ev(x.b);
         case 'cond': return truth(val(x.c)) ? ev(x.a) : ev(x.b);
         case 'cast': return conv({ base: x.b, ptr: 0 }, val(x.a), true);
-        case 'newarr': return x.list ? liste({ base: x.b, ptr: x.ptr }, x.list, x.line) : newArr({ base: x.b, ptr: x.ptr }, val(x.n), x.line);
+        case 'newarr': return x.list ? liste({ base: x.b, ptr: x.ptr }, x.list, x.line) : neu({ base: x.b, ptr: x.ptr }, x.ns.map(val), x.line, x.nullen);
         case 'new': return newObj(x.b, x.args.map(ev), x.line);
         case 'call': return doCall(x);
-        case 'assign': { let r = val(x.r); const l = lv(x.l); if (x.op !== '=') { if (l.get() === undefined) fail('Die Variable hat noch keinen Startwert', x.line); r = J && x.op === '+=' && typeof l.get() === 'string' ? l.get() + txt(x.r) : arith(x.op[0], l.get(), r, x.line); if (J && r instanceof Dbl && l.t.base === 'int') r = conv(l.t, r, true); } jetzt = x.line; l.set(r); return l.get(); }
+        case 'assign': { let r = val(x.r); const m = x.op === '=' ? marke : undefined, l = lv(x.l); if (x.op !== '=') { if (l.get() === undefined) fail('Die Variable hat noch keinen Startwert', x.line); r = J && x.op === '+=' && typeof l.get() === 'string' ? l.get() + txt(x.r) : arith(x.op[0], l.get(), r, x.line); if (J && r instanceof Dbl && l.t.base === 'int') r = conv(l.t, r, true); } jetzt = x.line; l.set(r, m); return l.get(); }
         case 'post': { const l = lv(x.a), v = l.get(); if (v === undefined) fail('Die Variable hat noch keinen Startwert', x.line); l.set(arith(x.op[0], v, 1, x.line)); return v; }
         case 'un': {
           if (x.op === '++' || x.op === '--') { const l = lv(x.a); if (l.get() === undefined) fail('Die Variable hat noch keinen Startwert', x.line); l.set(arith(x.op[0], l.get(), 1, x.line)); return l.get(); }
@@ -500,10 +562,10 @@
           if (x.op === '||') return truth(val(x.a)) || truth(val(x.b));
           const a = val(x.a), b = val(x.b);
           if (a === COUT && x.op === '<<') { const c = x.b.k === 'var' && lookup(x.b.name); out += b === '\n' ? '\n' : typeof b === 'string' ? b : show(b, c ? c.t : null); return COUT; }
-          if (x.op === '==' || x.op === '!=') { const same = (a && a.f) || a === null || b === null ? a === b : num(a) === num(b); if (!mute && (x.a.k === 'index' || x.b.k === 'index')) counter.vergleiche++; return x.op === '==' ? same : !same; }
+          if (x.op === '==' || x.op === '!=') { const same = (a && a.f) || a === null || b === null ? a === b : num(a) === num(b); if (!mute && (wert(x.a) || wert(x.b))) counter.vergleiche++; return x.op === '==' ? same : !same; }
           if (['<', '>', '<=', '>='].includes(x.op)) {
             const m = num(a), n = num(b); if (typeof m !== 'number' || typeof n !== 'number') fail(`„${x.op}“ vergleicht hier keine Zahlen`, x.line);
-            if (!mute && (x.a.k === 'index' || x.b.k === 'index')) counter.vergleiche++;
+            if (!mute && (wert(x.a) || wert(x.b))) counter.vergleiche++;
             return x.op === '<' ? m < n : x.op === '>' ? m > n : x.op === '<=' ? m <= n : m >= n;
           }
           if (J && x.op === '+' && (typeof a === 'string' || typeof b === 'string')) { const z = (v, n) => typeof v === 'string' ? v : v instanceof Dbl && Number.isInteger(v.v) ? v.v + '.0' : show(v, n.k === 'var' || n.k === 'lit' || n.k === 'cast' || n.k === 'index' && n.i.k !== 'post' ? typ(n) : null); return z(a, x.a) + z(b, x.b); }
@@ -527,10 +589,12 @@
         case 'decl':
           for (const d of n.ds) {
             let v;
-            if (d.array) { const len = d.size ? val(d.size) : d.list ? d.list.length : typeof (d.init && d.init.v) === 'string' ? d.init.v.length : 0; v = newArr({ base: d.t.base, ptr: d.t.ptr - 1 }, len, d.line); if (d.list) d.list.forEach((e, i) => elem(v, i, d.line).set(val(e))); if (d.init && typeof d.init.v === 'string') v.arr = [...d.init.v].map(c => c.charCodeAt(0)); }
-            else if (d.init) v = val(d.init);
+            let m; const t = { base: d.t.base, ptr: d.t.ptr - 1 };
+            if (d.array && d.init) { v = newArr(t, d.init.v.length, d.line); v.arr = [...d.init.v].map(c => c.charCodeAt(0)); }
+            else if (d.array) v = d.sizes ? fest(t, d.sizes.map(x => x && num(val(x))), d.list, d.line) : liste(t, d.list, d.line);
+            else if (d.init) { v = val(d.init); m = marke; }
             else if (prog.classes[d.t.base] && !d.t.ptr) v = newObj(d.t.base, (d.args || []).map(ev), d.line);
-            declare(d.name, cell(d.t, v), d.line);
+            const c = cell(d.t, v); c.m = m; declare(d.name, c, d.line);
           }
           rec(n, 'stmt'); return;
         case 'expr': ev(n.x); rec(n, 'stmt'); return;
@@ -563,18 +627,18 @@
 
     const main = prog.fns.findLast(f => f.name === 'main' && !f.cls);
     if (!main) fail('main fehlt', 1);
-    const result = {};
+    const result = {}, marken = {};
     try {
       frames.push({ fn: main, self: null, scopes: [new Map()], label: 'main' });
       prog.globals.forEach(d => globals.set(d.name, cell(d.t, d.init ? ev(d.init) : undefined)));
       for (const s of main.body.body) exec(s);
-      frames[0].scopes[0].forEach((c, n) => { const v = c.get(); if (v && v.arr) result[n] = v.arr.map(x => show(x, v.t)); else if (!(v && v.f)) result[n] = show(v, c.t); });
+      frames[0].scopes[0].forEach((c, n) => { const v = c.get(); if (v && v.arr) { result[n] = v.arr.map(x => x && x.arr ? x.arr.map(y => show(y, x.t)) : show(x, v.t)); if (v.m) marken[n] = v.arr.map((_, i) => v.m[i]); } else if (!(v && v.f)) result[n] = show(v, c.t); });
     } catch (e) {
       if (e instanceof RangeError) e = new CodeFehler('Zu tiefe Rekursion. Fehlt die Abbruchbedingung?', 1);
       if (!(e instanceof CodeFehler)) throw e;
       return { steps, out, result, error: { msg: e.message, line: e.line }, cmp: counter.vergleiche };
     }
-    return { steps, out, result, cmp: counter.vergleiche, fns: prog.fns.map(f => f.name) };
+    return { steps, out, result, marken, cmp: counter.vergleiche, fns: prog.fns.map(f => f.name) };
   }
   const safeRun = (src, opt) => { try { return run(src, opt); } catch (e) { if (e instanceof CodeFehler) return { steps: [], out: '', result: {}, error: { msg: e.message, line: e.line } }; throw e; } };
   root.Cpp = { run: safeRun };

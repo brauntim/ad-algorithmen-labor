@@ -34,8 +34,10 @@ A.push({
 const MTS = [-13, 25, 34, 12, -3, 7, -87, 28, -77, 11];
 const mts = f => i => `int main() { ${arr('a', i.a)} int ergebnis = ${f}(a,${i.a.length}); }`;
 const mtsT = [[-13, 25, 34, 12], [-5, -2, -9], [1, 2, 3], [4, -10, 6, 1], [7]].map(a => ({ a }));
+const mtsB = [['Folge der Folie', MTS], ['Kurze Folge', MTS.slice(0, 6)], ['Nur negative Werte', [-8, -3, -6, -2, -5]], ['Beste Folge ganz rechts', [7, -87, 28, -77, 11, -13, 25, 34, 12, -3]]].map(([t, a]) => [t, { a }]);
+const mtsF = 'Welche Folge soll ich zeigen?';
 A.push({
-  id: 'maxteilsum1', name: 'MaxTeilSum1 (naiv)', vl: 3, src: [[3, 20], [4, 5]], view: 'cells', ptr: 'i j k', range: ['i', 'j'], zeit: 'Worst Case Θ(n³), kubisch',
+  id: 'maxteilsum1', name: 'MaxTeilSum1 (naiv)', vl: 3, src: [[3, 20], [4, 5]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i j k', range: ['i', 'j'], zeit: 'Worst Case Θ(n³), kubisch',
   code: `int MaxTeilsum1(int a[],int n) {
   int i, j, k, sum, max = int.MinValue;
   for (i=0; i<n; i++) {
@@ -53,7 +55,7 @@ A.push({
   pseudo: ['Für jeden Anfang i', '  Für jedes Ende j ab i', '    summiere a[i] bis a[j]', '    falls Summe > max: max = Summe'],
 });
 A.push({
-  id: 'maxteilsum2', name: 'MaxTeilSum2', vl: 3, src: [[3, 23], [4, 7]], view: 'cells', ptr: 'i j', range: ['i', 'j'], zeit: 'Worst Case Θ(n²), quadratisch',
+  id: 'maxteilsum2', name: 'MaxTeilSum2', vl: 3, src: [[3, 23], [4, 7]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i j', range: ['i', 'j'], zeit: 'Worst Case Θ(n²), quadratisch',
   code: `int MaxTeilsum2(int a[],int n) {
   int i, j, sum, max = int.MinValue;
   for (i=0; i<n; i++) {
@@ -71,7 +73,7 @@ A.push({
   pseudo: ['Für jeden Anfang i', '  sum = 0', '  Für jedes Ende j ab i', '    addiere a[j] auf sum', '    falls sum > max: max = sum'],
 });
 A.push({
-  id: 'maxteilsum3', name: 'MaxTeilSum3 (linear)', vl: 3, src: [[3, 24], [3, 25], [4, 8]], view: 'cells', ptr: 'i', zeit: 'Worst Case Θ(n), linear',
+  id: 'maxteilsum3', name: 'MaxTeilSum3 (linear)', vl: 3, src: [[3, 24], [3, 25], [4, 8]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i', zeit: 'Worst Case Θ(n), linear',
   rowsVars: ['i', 'aktSum', 'max'],
   code: `int MaxTeilsum3(int a[],int n) {
   int i, s, max = int.MinValue, aktSum = ⟦0⟧;
@@ -137,7 +139,7 @@ A.push({
   pseudo: ['Falls n = 1: Ring von Stab 1 auf Stab 2', 'Sonst', '  n−1 Ringe von Stab 1 auf Stab 3 (Stab 2 hilft)', '  Ring von Stab 1 auf Stab 2', '  n−1 Ringe von Stab 3 auf Stab 2 (Stab 1 hilft)'],
 });
 A.push({
-  id: 'maxteilsum4', name: 'MaxTeilSum4 (Divide & Conquer)', vl: 4, src: [[4, 33], [5, 3]], view: 'cells', ptr: 'i', range: ['f', 'l'], zeit: 'T(n) = 2T(n/2) + n, also Θ(n log n)',
+  id: 'maxteilsum4', name: 'MaxTeilSum4 (Divide & Conquer)', vl: 4, src: [[4, 33], [5, 3]], view: 'summe', chips: () => mtsB, chipsFrage: mtsF, ptr: 'i', range: ['f', 'l'], zeit: 'T(n) = 2T(n/2) + n, also Θ(n log n)',
   code: `int MaxTeilsum4(int a[],int f, int l) {
   int n = l - f + 1;
   if (n == 1) return a[f];                      //@ Trivialproblem: nur a[{f}].|Teilfeld a[{f}..{l}] hat {n} Werte, also teilen.
@@ -164,6 +166,47 @@ A.push({
   konzept: 'Ganz links, ganz rechts oder über die Mitte. Für „über die Mitte“ läufst du von der Mitte aus nach links und nach rechts und merkst dir jeweils die beste Randsumme.',
   pseudo: ['Falls nur ein Wert: gib ihn zurück', 'Divide: teile in zwei Teile', 'beste Randsumme links (von der Mitte nach links)', 'beste Randsumme rechts (von der Mitte nach rechts)', 'Conquer und Merge: Maximum aus links, rechts, Randsumme1 + Randsumme2'],
 });
+/* Matrix: Eingabe a = Feld von Zeilen */
+const matT = [[[5, -2, -1, -3], [-1, 4, 2, 2], [-5, 4, -3, 4]], [[-2, -3], [-1, -4]], [[1, 2], [3, 4]], [[3, -7, 2]], [[-4], [6], [-1], [2]], [[1, 2, -1, -4, -20], [-8, -3, 4, 2, 1], [3, 8, 10, 1, 3], [-4, -1, 1, 7, -6]]].map(a => ({ a }));
+A.push({
+  id: 'maxteilsum2d', name: 'MaxTeilSum2D (Matrix)', vl: 4, src: [], quelle: 'Übungsblatt 2, Aufgabe 3', herkunft: 'eigener Code zur Übungsaufgabe, nicht von der Folie', view: 'summe', matrix: 1, zeit: 'Θ(m² · n) bei m Zeilen und n Spalten, bei n × n also Θ(n³)',
+  code: `int getMax(int **a, int m, int n) {
+  int i, j, z;
+  int s;               // Summe, wenn man verlängert
+  int max = int.MinValue;
+  int lokalSum = 0;
+
+  for (j=0; j < m; j++) {   // erste Zeile des Bandes
+    int *testArray = new int[⟦n⟧];
+    for (i = 0; i < n; i++) testArray[i] = ⟦0⟧;   //@ Ein neues Band beginnt leer: testArray[{i}] = 0.
+
+    for (z = ⟦j⟧; z < m; z++) {   // letzte Zeile des Bandes
+
+      lokalSum = ⟦0⟧;              //@ MaxTeilSum3 fängt für das Band von Zeile {j} bis {z} vorne an.
+
+      for (i = 0; i < n; i++) {   // alle Spalten
+
+        testArray[i]+=⟦a[z][i]⟧;                  //@ Nur Zeile {z} kommt dazu: Spalte {i} hat im Band jetzt die Summe {testArray[i]}.
+
+        s = ⟦lokalSum + testArray[i]⟧;            //@ Verlängern würde {s} ergeben.
+        if (⟦s > testArray[i]⟧) lokalSum = s;     //@ Verlängern lohnt sich: {s} statt {testArray[i]}.|Neu anfangen: {testArray[i]} statt {s}.
+        else lokalSum = ⟦testArray[i]⟧;
+        if (⟦lokalSum > max⟧) max = lokalSum;     //@ Neues Maximum: {lokalSum}.|Das Maximum bleibt {max}.
+
+      }
+    }
+    delete [] testArray;   // in C++ selbst aufräumen
+  }
+  return max;
+}`,
+  felder: [['a', 'Matrix, Zeilen mit ; trennen', matT[0].a]], tests: matT, demoText: 'Beispiel laden',
+  chips: () => [['3 × 4', matT[0].a], ['4 × 5', [[2, 2, -5, -1, 1], [-1, 2, -1, 2, 2], [-5, 3, 3, -3, 4], [1, -4, -4, 6, -5]]], ['Alle negativ', matT[1].a], ['Alle positiv', matT[2].a]].map(([t, a]) => [t, { a }]), chipsFrage: 'Welche Matrix soll ich zeigen?',
+  driver: i => `int main() { ${i.a.map((z, k) => arr('z' + k, z)).join(' ')} int *a[${i.a.length}]={${i.a.map((_, k) => 'z' + k).join(',')}}; int ergebnis = getMax(a,${i.a.length},${i.a[0].length}); }`,
+  fix: 'Auf den Folien gibt es dazu keinen Code, die Aufgabe steht auf Übungsblatt 2. Die Java-Fassung ist eine eigene Lösung, diese C++-Fassung ist daraus übertragen. In C++ kennt ein Feld seine Länge nicht, darum kommen m und n als Parameter dazu. testArray muss man selbst mit 0 füllen und am Ende mit delete [] freigeben.',
+  idee: 'Halte die erste und die letzte Zeile des Rechtecks fest. Welches Problem bleibt dann übrig?',
+  konzept: 'Zwei Zeilen j und z festhalten und alles dazwischen spaltenweise zu einer einzigen Zeile addieren (testArray). Die beste Teilfolge dieser Zeile ist das beste Rechteck mit genau diesen Zeilen, und die findet MaxTeilSum3 in einem Durchlauf. Rückt z um eins weiter, muss nur die neue Zeile dazu addiert werden. Darum reicht Θ(m² · n) statt aller Rechtecke einzeln.',
+  pseudo: ['Für jede erste Zeile j', '  testArray = lauter Nullen', '  Für jede letzte Zeile z ab j', '    lokalSum = 0', '    Für jede Spalte i', '      addiere a[z][i] auf testArray[i]', '      MaxTeilSum3-Schritt mit testArray[i]', '      falls lokalSum > max: max = lokalSum'],
+});
 
 /* ---------------- Vorlesung 6 bis 9: Sortieren ---------------- */
 A.push({
@@ -184,7 +227,6 @@ A.push({
   }
 }`,
   felder: [['a', 'Folge', [34, 45, 12, 34, 23, 18, 38, 17, 43, 51]]], driver: sorter(a => `InsertionSort(a,${a.length});`), tests: T5,
-  klausur: 'SS 2025: Insertion Sort an [5, 1, 6, 2, 3, 7] durchführen. SoSe 26: Vergleiche bei n = 28 im besten und schlechtesten Fall.',
   idee: 'Wie sortierst du Spielkarten auf der Hand ein, eine nach der anderen?',
   konzept: 'Links von j ist alles sortiert. Nimm a[j] heraus, schiebe alle größeren Werte um eins nach rechts und setze den Wert in die Lücke.',
   pseudo: ['Für j von 1 bis n−1', '  key = a[j], i = j−1', '  Solange i ≥ 0 und a[i] > key', '    a[i] um eins nach rechts schieben, i verkleinern', '  key an Stelle i+1 setzen'],
@@ -230,7 +272,6 @@ A.push({
   }
 }`,
   felder: [['a', 'Folge', FOLGE]], driver: sorter(a => `SelectionSort(a,${a.length});`), tests: T5,
-  klausur: 'WS 25/26: genaue Anzahl der Vergleiche bei 9 Werten. SS 2025: zeigen, dass Selection Sort nicht stabil ist. Aufpassen: Auf der Folie startet j bei i, das sind n(n+1)/2 Vergleiche. Mit Start bei i+1 wären es n(n−1)/2.',
   idee: 'Welcher Wert gehört ganz nach vorne, und wie findest du ihn?',
   konzept: 'Im noch unsortierten Rest den Index des Minimums suchen und es mit der Stelle i vertauschen. Getauscht wird erst nach der inneren Schleife.',
   pseudo: ['Für i von 0 bis n−1', '  min = i', '  Für j von i bis n−1: falls a[j] < a[min]: min = j', '  a[i] und a[min] vertauschen'],
@@ -270,7 +311,6 @@ void Quicksort(int a[],int f,int l)
 }`,
   felder: [['a', 'Folge', FOLGE]], driver: sorter(a => `Quicksort(a,0,${a.length - 1});`), tests: T5,
   fix: 'Pivot ist in dieser Vorlesung das erste Element a[f]. Viele Seiten im Internet nehmen das letzte.',
-  klausur: 'SS 24 (WH): Quicksort mit Ausgabe vor PreparePartition. WS 24/25: Quicksort mit dem letzten Element als Pivot. Lern also zuerst die Folienversion und überlege dann, was sich bei a[l] ändert.',
   idee: 'Wenn links nur kleine und rechts nur große Werte stehen: Was weißt du dann über das Pivot?',
   konzept: 'PreparePartition läuft einmal durch das Teilfeld. p zeigt immer auf den letzten Wert, der ≤ Pivot ist. Am Ende tauscht das Pivot auf Stelle p. Danach links und rechts rekursiv weiter, ohne das Pivot.',
   pseudo: ['PreparePartition: pivot = a[f], p = f−1', '  Für i von f bis l: falls a[i] ≤ pivot: p erhöhen, a[i] und a[p] tauschen', '  a[f] und a[p] tauschen', 'Quicksort: falls f < l', '  PreparePartition, dann links bis part−1, dann rechts ab part+1'],
@@ -338,7 +378,6 @@ void HeapSort(int a[],int f,int l)
 }`,
   felder: [['a', 'Folge', FOLGE]], driver: sorter(a => `HeapSort(a,0,${a.length - 1});`), tests: T5,
   fix: 'Der Heap startet bei Index 0: Nachfolger von i sind 2i+1 und 2i+2. Bücher, die bei 1 anfangen, rechnen mit 2i und 2i+1. BuildHeap beginnt beim Vorgänger des letzten Wertes, f+(n−2)/2.',
-  klausur: 'SS 2025: Fehler in Insert und Heapify finden, Max-Heaps erkennen. SoSe 26: BuildMaxHeap an [12, 7, 25, 3, 9, 30, 1], den Heap nach jedem Heapify zeichnen (gib die Folge oben ein). WS 25/26: ExtractMin und DecreaseKey.',
   idee: 'Wo steht im Max-Heap immer das größte Element, und wo gehört es im sortierten Feld hin?',
   konzept: 'Heapify lässt einen Wert nach unten sickern, bis beide Nachfolger kleiner sind. BuildHeap ruft das von unten nach oben auf. Danach immer das Maximum ans Ende tauschen und den kleineren Heap reparieren.',
   pseudo: ['Heapify: größten Wert aus Wurzel, linkem und rechtem Nachfolger bestimmen', '  falls nicht die Wurzel: tauschen und dort weitermachen', 'BuildHeap: ab dem Vorgänger des letzten Wertes rückwärts Heapify', 'HeapSort: BuildHeap, dann für i von l bis f+1', '  a[f] und a[i] tauschen, Heapify auf f..i−1'],
@@ -443,7 +482,6 @@ bool stack1::IsFull() {
   driver: ops('stack1', 's', '(5)', o => o === 'p' ? 'if (!s.IsEmpty()) cout<<s.pop()<<" ";' : o === 't' ? 'if (!s.IsEmpty()) cout<<s.top()<<" ";' : `s.push(${o | 0});`),
   tests: ['1 2 3 p p p', '4 p 5 t p', '1 2 3 4 5 6 p', '9 t t p p', '1 2 p 3 p p 4 t'].map(ops => ({ ops })),
   fix: 'Die else-Zweige („… Fehlerbehandlung …“) lässt die Folie offen, ich auch.',
-  klausur: 'SoSe 26: Eine Funktion mit Stack lesen und sagen, was sie prüft (Palindrom).',
   idee: 'Was bedeutet tp, wenn der Stapel leer ist? Und was passiert zuerst: zählen oder ablegen?',
   konzept: 'tp zeigt auf das oberste belegte Element. push: erst erhöhen (Präinkrement), dann schreiben. pop: erst lesen, dann verringern (Postdekrement).',
   pseudo: ['Konstruktor: tp = −1, Feld anlegen', 'push: falls nicht voll: tp erhöhen, Wert ablegen', 'pop: falls nicht leer: Wert liefern, tp verringern', 'leer, wenn tp = −1; voll, wenn tp ≥ size−1'],
@@ -636,7 +674,6 @@ void searchtree1::Print(tree_element1 *root) {
   driver: ops('searchtree1', 't', '', o => o[0] === '?' ? `if (t.Contains(${o.slice(1) | 0})) cout<<"ja"<<endl; else cout<<"nein"<<endl;` : `t.Insert(${o | 0}); t.Print();`),
   tests: ['45 23 57 12', '1 2 3 4 ?4 ?5', '5 5 3 ?3', '9 4 7 5 ?5 ?6', '?1 2 ?2'].map(ops => ({ ops })),
   fix: 'Ohne Destruktor und DeleteTree (V11 S. 4), damit es übersichtlich bleibt. DeleteValue lässt die Folie als Übung offen (V11 S. 15 und Blatt 7), deshalb fehlt es hier auch.',
-  klausur: 'WS 25/26: Baum aus Post- und Inorder zeichnen. WS 24/25: Suchbaum aus der Postorder aufstellen.',
   idee: 'An welcher Stelle hört die Suche auf, wenn der Wert fehlt? Was hat das mit dem Einfügen zu tun?',
   konzept: 'Kleiner oder gleich geht nach links, größer nach rechts. Eingefügt wird immer dort, wo der Suchweg auf NULL trifft. Print läuft Inorder: links, Knoten, rechts, und gibt darum sortiert aus.',
   pseudo: ['Insert: Knoten anlegen; leerer Baum: Wurzel, sonst rekursiv absteigen', '  Wert ≤ Knoten: links einhängen oder links weiter; sonst rechts', 'Contains: von der Wurzel absteigen, bis gefunden oder NULL', 'Print: links ausgeben, Knoten, rechts'],
@@ -755,7 +792,6 @@ void avltree1::Insert(avlelem1* &elem,object o) {
   driver: ops('avltree1', 't', '', o => `t.Insert(${o | 0}); t.Print();`),
   tests: ['1 2 3', '3 2 1', '3 1 2', '1 3 2', '50 30 70 20 40 60 80 10 25 45', '7 6 5 4 3 2 1'].map(ops => ({ ops })),
   fix: 'Print steht für den AVL-Baum nicht auf den Folien; ich habe es vom Suchbaum (V11) übernommen. Löschen ist dort als Übungsaufgabe offen gelassen (V12 S. 29) und fehlt deshalb.',
-  klausur: 'In vier der fünf Protokolle: Wert einfügen oder löschen und rotieren. WS 24/25: 25 und 23 einfügen mit Doppelrotation. Der Name der Rotation richtet sich nach der Richtung, in die gedreht wird.',
   idee: 'Links ist zu hoch. In welche Richtung musst du drehen? Und was, wenn der innere Enkel schuld ist?',
   konzept: 'Nach dem Einfügen jeden Knoten auf dem Rückweg prüfen. Außen zu hoch: einfache Rotation. Innen zu hoch: erst das Kind drehen, dann den Knoten selbst. NULL hat Höhe −1.',
   pseudo: ['RotateLeft(a): b = rechter Nachfolger von a', '  linker Teilbaum von b wird rechter von a', '  a wird linker Nachfolger von b, b nimmt den Platz von a ein', '  Höhen von unten nach oben aktualisieren', 'Insert: absteigen, anlegen, auf dem Rückweg CheckRotation'],
@@ -814,7 +850,6 @@ A.push({
 }`,
   felder: [['t', 'Text', 'EIN MUSTER P WIRD IN KEINEM TEXT GESUCHT, KEIN'], ['m', 'Muster', 'KEIN']], driver: text('BoyerMooreSearch'), tests: tT,
   fix: 'Die Folie ruft getIndex auf, definiert aber GetIndex. C++ unterscheidet das, darum steht hier überall GetIndex. Nach einem Treffer springt i um m weiter: Das Muster rückt nur um 1, überlappende Treffer werden also gefunden.',
-  klausur: 'Von dir auf der Folie als Klausurfrage markiert: ein Muster angeben, bei dem m−j > shift eintritt (probier Text BAAA, Muster CAA). SoSe 26 nutzt statt shift die Tabelle last[c] und verschiebt um max(1, j − last[c]).',
   idee: 'Das Textzeichen kommt im Muster gar nicht vor. Wie weit darfst du dann schieben?',
   konzept: 'Vergleiche das Muster von rechts nach links. shift(c) ist der Abstand des rechtesten c zum Musterende, oder m, wenn c fehlt. Würde der Shift das Muster nicht vorwärts bringen, nimm m−j.',
   pseudo: ['shift: überall m, dann für jedes Musterzeichen m−i−1', 'i und j auf das Ende des Musters', 'Solange i < n', '  gleich: ganzes Muster erkannt? zählen, sonst i und j nach links', '  ungleich: i um max(m−j, shift) weiter, j wieder ans Musterende'],

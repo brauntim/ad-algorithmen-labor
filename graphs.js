@@ -50,7 +50,6 @@ B.push({
     }
     return { dist, pred, order };
   },
-  klausur: 'WS 24/25 und SS 24: Reihenfolge der Knoten bei Breiten- und Tiefensuche angeben. SoSe 26: Welche Datenstruktur braucht BFS, welche DFS, und warum?',
   idee: 'Warum eine Schlange und kein Stapel?',
   konzept: 'Erst alle Nachbarn, dann deren Nachbarn. Weiß: nicht erfasst, grau: gesehen und in der Schlange, schwarz: verarbeitet. Bei mehreren Möglichkeiten zuerst der Knoten mit der kleinsten Nummer.',
 });
@@ -89,7 +88,6 @@ Algorithmus DFSVisit(G, u)
   time = time + 1
   u.⟦lasttime⟧ = time`,
   run: (g, st) => dfs(g, st, false),
-  klausur: 'WS 24/25: Welcher Status zeigt bei der Tiefensuche einen Zyklus an, und warum? (Grau: Der Knoten liegt noch auf dem aktuellen Pfad. Im ungerichteten Graphen zählt der direkte Vorgänger nicht.)',
   idee: 'Wo steckt der Stapel, obwohl im Pseudocode keiner vorkommt?',
   konzept: 'Vom aktuellen Knoten sofort zum ersten weißen Nachbarn weiter. Erst wenn es keinen mehr gibt, wird der Knoten schwarz und es geht zurück. Der Stapel sind die rekursiven Aufrufe.',
 });
@@ -113,7 +111,6 @@ Algorithmus DFSVisit(G, u)
 Gib die Liste zurück`,
   run: (g, st) => dfs(g, st, true),
   fix: 'Die Folie sagt nur „Benutze DFS(G) mit folgender Änderung“. Ich habe die Änderung direkt in den DFS-Pseudocode eingesetzt.',
-  klausur: 'WS 24/25: alle möglichen topologischen Sortierungen angeben. Der Algorithmus liefert nur eine davon.',
   idee: 'Welcher Knoten wird zuerst schwarz: einer, von dem noch viel abhängt, oder eine Sackgasse?',
   konzept: 'Wird ein Knoten schwarz, sind alle seine Nachfolger schon fertig. Darum kommt er vor sie, also vorne in die Liste. Geht nur ohne Kreise (dag).',
 });
@@ -142,7 +139,6 @@ B.push({
     return { p, sum, tree };
   },
   fix: 'Bei gleichen Gewichten ist die Reihenfolge frei. Hier läuft sie so, dass dieselben Bäume wie auf den Folien entstehen.',
-  klausur: 'SS 2025 und WS 25/26: Algorithmus wie Kruskal, nur andersherum (teuerste Kanten streichen). Am Ende die übrigen Kanten und den Namen des Ergebnisses angeben.',
   idee: 'Woran erkennst du ohne Zeichnung, ob eine Kante einen Kreis schließt?',
   konzept: 'Haben beide Endknoten dieselbe Wurzel, sind sie schon verbunden, und die Kante gäbe einen Kreis. Sonst nehmen und die Bäume vereinigen, den niedrigeren an den höheren.',
 });
@@ -176,7 +172,6 @@ B.push({
     }
     return { pred, heaps, sum: k.reduce((a, b) => a + b) };
   },
-  klausur: 'WS 25/26: ExtractMin und zweimal DecreaseKey an einem Heap vorführen. Schreib hier den Heap nach jedem Schritt selbst auf und vergleiche.',
   idee: 'Was bedeutet der Key eines Knotens, der noch nicht im Baum ist?',
   konzept: 'Der Key ist das Gewicht der leichtesten Kante vom aktuellen Baum zu diesem Knoten. Immer den Knoten mit kleinstem Key aufnehmen und dann die Keys seiner Nachbarn verbessern. Es zählt nur die eine Kante, nicht der ganze Weg.',
 });
@@ -206,7 +201,6 @@ B.push({
     }
     return { d, pred, order };
   },
-  klausur: 'SS 24 und WS 24/25: Dijkstra für längste Wege umbauen, mit Heaps und Vorgängern, und begründen, warum das nicht funktioniert. SoSe 26: Entnahmereihenfolge, d und π nach jeder Entnahme.',
   idee: 'Warum kann die Distanz des entnommenen Knotens später nicht mehr kleiner werden?',
   konzept: 'Ohne negative Kanten ist jeder andere Weg mindestens so lang wie der kleinste Wert im Heap. Relaxieren heißt: Ist der Weg über u kürzer, dann Distanz und Vorgänger ersetzen.',
 });
@@ -240,7 +234,6 @@ B.push({
     return { d, pred, snaps };
   },
   fix: 'Die Kantenreihenfolge ist die von der Folie. Mit einer anderen Reihenfolge sehen die Zwischenstände anders aus, das Endergebnis bleibt gleich.',
-  klausur: 'Floyd-Warshall kam in SS 2025, WS 25/26 und SoSe 26 dran, steht aber nicht in den hochgeladenen Folien. V21 endet genau davor (All-Pairs-Shortest-Paths).',
   idee: 'Wie viele Kanten kann ein kürzester Weg höchstens haben, wenn es keine negativen Zyklen gibt?',
   konzept: 'Höchstens |V|−1. Also relaxierst du |V|−1 mal jede Kante. Geht es danach immer noch besser, gibt es einen negativen Zyklus.',
 });

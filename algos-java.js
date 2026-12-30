@@ -1,4 +1,4 @@
-/* Java-Fassung der 23 C++-Algorithmen. Keine andere Lösung, sondern der Folien-Code Zeile für Zeile übertragen.
+/* Java-Fassung der C++-Algorithmen. Keine andere Lösung, sondern der Folien-Code Zeile für Zeile übertragen.
    Marken wie in algos.js: ⟦…⟧ Lücke, //@ Erklärung, //# Tabellenzeile.
    given = vorgegebener Teil, end = vorgegebener Schluss (bei Klassen die letzte Klammer), jdiff = Unterschied zur Folie. */
 (function (root) {
@@ -106,6 +106,37 @@ const J = {
   }
 }`, jdiff: 'int[] a statt int a[] und Math.max statt max. Der Rest ist gleich.',
   fix: 'Auf der Folie werden i und currVal im selben Block zweimal mit int deklariert. Das lehnen C++ und Java ab, deshalb steht beim zweiten Mal hier nur eine Zuweisung.' },
+
+'maxteilsum2d': { code: `public static int getMax(int a[][]) {
+  int i, j, z;
+  int s;               // Summe, wenn man verlängert
+  int max = Integer.MIN_VALUE;
+  int lokalSum = 0;
+
+  for (j=0; j < a.length; j++) { // 1., dann 2., dann 3.
+    int testArray[] = new int[⟦a[0].length⟧];      //@ Ein neues Band beginnt leer. Java füllt testArray mit Nullen.
+
+    for (z = ⟦j⟧; z < a.length; z++) { // 1+2, 1+2+3.Zeile, 2+3 Zeile
+
+      lokalSum = ⟦0⟧;              //@ MaxTeilSum3 fängt für das Band von Zeile {j} bis {z} vorne an.
+
+      for (i = 0; i < a[j].length; i++) { // 1. Zeile fertig machen
+
+        testArray[i]+=⟦a[z][i]⟧;                  //@ Nur Zeile {z} kommt dazu: Spalte {i} hat im Band jetzt die Summe {testArray[i]}.
+
+        s = ⟦lokalSum + testArray[i]⟧;            //@ Verlängern würde {s} ergeben.
+        if (⟦s > testArray[i]⟧) lokalSum = s;     //@ Verlängern lohnt sich: {s} statt {testArray[i]}.|Neu anfangen: {testArray[i]} statt {s}.
+        else lokalSum = ⟦testArray[i]⟧;
+        if (⟦lokalSum > max⟧) max = lokalSum;     //@ Neues Maximum: {lokalSum}.|Das Maximum bleibt {max}.
+
+      }
+    }
+  }
+  return max;
+}`, driver: i => `static void main(String[] args) { int[][] a = {${i.a.map(z => '{' + z.join(',') + '}').join(',')}}; int ergebnis = getMax(a); }`,
+  herkunft: 'eigene Lösung der Übungsaufgabe, nicht von der Folie',
+  jdiff: 'Hier war Java zuerst da. In C++ kommen m und n als Parameter dazu, weil ein Feld dort seine Länge nicht kennt, und testArray wird von Hand mit 0 gefüllt und wieder freigegeben.',
+  fix: 'Auf den Folien gibt es dazu keinen Code, die Aufgabe steht auf Übungsblatt 2. Diese Fassung ist eine eigene Lösung. a[j].length und a[0].length sind gleich, weil in einer Matrix alle Zeilen gleich lang sind.' },
 
 'insertion-sort': { code: `static void InsertionSort(int[] a, int n)
 {
@@ -586,7 +617,7 @@ root.ALGOS.forEach(a => {
   const b = a.java = Object.create(a);
   Object.assign(b, { lang: 'java', given: '', end: '' }, j);
   ['idee', 'konzept'].forEach(k => b[k] = wort(a[k])); b.pseudo = a.pseudo.map(wort);
-  b.driver = i => treiber(a.driver(i));
+  if (!j.driver) b.driver = i => treiber(a.driver(i));
   root.fertig(b);
 });
 })(typeof window === 'undefined' ? globalThis : window);
