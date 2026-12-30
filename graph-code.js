@@ -126,7 +126,7 @@ const UG = [{ name: 'Weg mit 4 Knoten', ...kn(4, [[0, 1, 2], [1, 2, 3], [2, 3, 1
 const LOSE = { name: 'zwei getrennte Teile', ...kn(5, [[0, 1, 1], [2, 3, 1], [3, 4, 1]]) };
 const DAG = [{ name: 'Raute', ...kn(4, [[0, 1], [0, 2], [1, 3], [2, 3]]) }, { name: 'Kette rückwärts', ...kn(4, [[3, 2], [2, 1], [1, 0]]) }, { name: 'ohne Kanten', ...kn(3, []) }];
 const WG = [{ name: 'Umweg ist kürzer', ...kn(4, [[0, 1, 10], [0, 2, 1], [2, 3, 2], [3, 1, 3]]) }, { name: 'ein Knoten nicht erreichbar', ...kn(4, [[0, 1, 4], [1, 2, 1], [3, 0, 2]]) }, { name: 'Kette', ...kn(3, [[0, 1, 2], [1, 2, 5]]) }];
-const NEG = [{ name: 'negative Kante', ...kn(3, [[0, 1, 5], [0, 2, 3], [1, 2, -4]]) }, { name: 'negativer Zyklus', ...kn(3, [[0, 1, 1], [1, 2, -3], [2, 1, 2]]) }];
+const NEG = [{ name: 'negative Kante', ...kn(3, [[0, 1, 5], [0, 2, 3], [1, 2, -4]]) }, { name: 'negativer Zyklus', ...kn(3, [[0, 1, 1], [1, 2, -3], [2, 1, 2]]) }, { name: 'Kette, Kanten von hinten', ...kn(4, [[2, 3, 1], [1, 2, 1], [0, 1, 1]]) }];
 
 const treiber = (l, adj, dir, ruf) => i => {
   const J = l === 'java', groesse = adj ? i.n : i.n + ',' + i.E.length;

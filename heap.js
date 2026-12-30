@@ -117,7 +117,7 @@ const woher = min => {
 };
 const START = [12, 5, 9, 3, 8, 10, 6, 4];
 const ops = min => {
-  const N = NAMEN(min), art = min ? 'Min-Heap' : 'Max-Heap', gross = min ? 'kleinste' : 'größte', TT = [[START, 'x'], [START, `+${min ? 1 : 20} +7`], [START, `7=${min ? 1 : 20} 0=${min ? 15 : 1}`], [START, '-1 m -5'], [[4, 4, 2, 4, 1], 'x x -0'], [[5], 'm x']].map(([a, o]) => ({ a, ops: o }));
+  const N = NAMEN(min), art = min ? 'Min-Heap' : 'Max-Heap', gross = min ? 'kleinste' : 'größte', TT = [[START, 'x'], [START, `+${min ? 1 : 20} +7`], [START, `7=${min ? 1 : 20} 0=${min ? 15 : 1}`], [START, '-1 m -5'], [[4, 4, 2, 4, 1], 'x x -0'], [[5], 'm x'], [[24, 27, 7, 24], '-2 1=9 2=8'], [[5, 5, 21], 'x +21'], [[9, 7, 6, 18, 25, 15, 22, 11], '6=18 x'], [[16, 19, 25, 17, 30, 23, 14, 26], '3=31 x 1=3'], [[22, 4, 24, 9, 8], '1=19 -1']].map(([a, o]) => ({ a, ops: o }));
   const g = l => { const h = HEAPIFY(l); return roh[l].given + '\n\n' + (min ? klein(h) : h); };
   return lektion({
     id: min ? 'heap-ops-min' : 'heap-ops', ...(min ? { von: 'heap-ops' } : {}), name: 'Heap-Operationen', vl: 8, src: [[8, 14], [14, 24], [20, 28], [21, 11]], view: 'heap', ptr: 'i', quiet: ['swap'], art: 'text', herkunft: 'Heapify von der Folie, der Rest von mir',

@@ -55,3 +55,17 @@ const auf28 = Array.from({ length: 28 }, (_, i) => i + 1), ab28 = [...auf28].rev
 gleich('Insertion Sort, 28 Werte absteigend', lauf(nach['insertion-sort'], { a: ab28 }).cmp, 378);
 gleich('Insertion Sort, 28 Werte aufsteigend', lauf(nach['insertion-sort'], { a: auf28 }).cmp, 27);
 gleich('Selection Sort, 9 Werte', lauf(nach['selection-sort'], { a: [9, 8, 7, 6, 5, 4, 3, 2, 1] }).cmp, 45);
+
+/* Falsche Lückenfüllungen, die früher alle Tests bestanden haben: Mindestens ein Test muss sie jetzt ablehnen */
+const FALSCH = {
+  'heap-sort': [['largest', 'root'], ['largest', 'left'], ['largest', 'right'], ['f+(root-f)*2+2', 'root+(root-f)*2+2'], ['left<=l && a[left]>a[root]', 'left<=l && a[left]>a[f]'], ['right<=l && a[right]>a[largest]', 'right<=l && a[right]>a[left]']],
+  'heap-sort-min': [['smallest', 'root'], ['smallest', 'left'], ['f+(n-2)/2', 'f+(n-3)/2']],
+  'heap-ops': [['n-2', 'n-3'], ['k', 'k+1']], 'quicksort-zufall': [['z', 'z+1']], 'merge-sort-iter': [['f+w', 'f+f']],
+  'boyer-moore': [['m-1', 'm-2'], ['m-j', 'n-j']], 'maxteilsum2d': [['lokalSum > max', 's > max']], 'bellman-ford': [['n-1', 'm-1']],
+};
+const ausgabe = r => r.error ? null : JSON.stringify([r.result.ergebnis, r.result.a, r.out]);
+for (const id in FALSCH) for (const a of [...ALGOS.filter(x => x.id === id).flatMap(x => [x, x.java]), ...GRAPHS.filter(x => x.id === id).flatMap(x => [x.cppCode, x.javaCode])]) for (const [gut, schlecht] of FALSCH[id]) {
+  const mit = x => ({ ...a, full: (a.given ? a.given + '\n' : '') + a.gapCode.replace(`⟦${gut}⟧`, x).replace(/[⟦⟧]/g, '') + (a.end ? '\n' + a.end : ''), driver: a.driver });
+  pruefe(`${id} ${a.lang}: Lücke „${gut}“ gibt es`, a.gapCode.includes(`⟦${gut}⟧`));
+  pruefe(`${id} ${a.lang}: „${schlecht}“ statt „${gut}“ fällt durch`, a.tests.some(t => ausgabe(lauf({ ...mit(schlecht), lang: a.lang, quiet: a.quiet, hideArr: a.hideArr }, t)) !== ausgabe(lauf(a, t))));
+}
