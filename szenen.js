@@ -157,19 +157,22 @@ BAU['selection-sort'] = ({ bau, ab }) => { const hi = bau === 'max', name = ab !
   cap: (s, t) => /steht jetzt auf Index/.test(t) ? `Der ${wort} Wert ${F(s, 'a')[V(s, 'i')]} kommt auf Index ${V(s, 'i')}.${bau === 'stabil' ? ' Der Rest rückt eins nach rechts.' : ''}` : s.kind === 'cond' && V(s, 'j') === V(s, 'i') ? '' : t,
   male(s, c, m) { const i = V(s, 'i'), j = V(s, 'j'), k = V(s, name), z = s.kind !== 'cond', n = m.a.length; c.done = new Set(hi ? bis(z ? i : i + 1, n - 1) : bis(0, z ? i : i - 1)); m.ptr = z ? { i } : { i, j, [name]: k }; if (!z) { m.c[k] = 'pivot'; m.c[j] = 'cmp'; } },
 }); };
+/* Quicksort: Grenzen des Aufrufs, der auf diesen wartet. Der rechte Teil endet dort, wo auch der wartende Aufruf endet. */
+const wartend = s => { const K = (s.kette || []).filter(x => /^Quicksort\(/.test(x.label)), g = K.length > 1 && /f=(-?\d+), ?l=(-?\d+)/.exec(K[K.length - 2].label); return g ? { f: +g[1], l: +g[2] } : null; };
+const leer = (f, l) => `Leeres Teilfeld: f = ${f} ist größer als l = ${String(l).replace('-', '−')}`;
 BAU['quicksort'] = ({ bau, ab }) => { const amEnde = bau === 'letztes', vorab = bau === 'zufall' || bau === 'median', LE = ab ? '≥' : '≤'; return sort({
   tausch: 1, vorne: amEnde, farben: [['pivot', 'Pivot'], L.cmp, ['klein', `${LE} Pivot`], ['gross', `${ab ? '<' : '>'} Pivot`], L.zug, L.done], start: `${amEnde ? 'Das letzte Element wird zum Pivot.' : bau === 'zufall' ? 'Ein zufälliges Element wird zum Pivot.' : bau === 'median' ? 'Der mittlere Wert aus erstem, mittlerem und letztem Element wird zum Pivot.' : 'Das erste Element wird zum Pivot.'} Dann wird das Feld geteilt: links „${ab ? 'mindestens' : 'höchstens'} so groß“, rechts „${ab ? 'kleiner' : 'größer'}“.`,
-  phase: s => V(s, 'f') === undefined ? '' : `Teilfeld ${V(s, 'f')} bis ${V(s, 'l')}`,
+  phase: s => V(s, 'f') === undefined ? '' : V(s, 'f') > V(s, 'l') ? 'Leeres Teilfeld' : `Teilfeld ${V(s, 'f')} bis ${V(s, 'l')}`,
   cap(s, t) {
-    const f = V(s, 'f'), l = V(s, 'l'), i = V(s, 'i');
-    if (fn(s) === 'Quicksort') return s.kind !== 'cond' ? '' : s.res ? `Neues Teilfeld von Index ${f} bis ${l}. ${vorab ? 'Jetzt wird das Pivot gewählt.' : `Pivot ist das ${amEnde ? 'letzte' : 'erste'} Element, ${F(s, 'a')[amEnde ? l : f]}.`}` : f === l ? `Teilfeld mit nur einem Wert: ${F(s, 'a')[f]} steht schon richtig.` : '';
+    const f = V(s, 'f'), l = V(s, 'l'), i = V(s, 'i'), w = wartend(s), seite = !w ? 'Neues Teilfeld' : l === w.l ? `Links vom Pivot ist alles fertig. Jetzt kommt der rechte Teil von ${w.f} bis ${w.l}:` : `Jetzt kommt der linke Teil von ${w.f} bis ${w.l}:`;
+    if (fn(s) === 'Quicksort') return s.kind !== 'cond' ? '' : s.res ? `${seite}${w ? '' : ' von'} Index ${f} bis ${l}. ${vorab ? 'Jetzt wird das Pivot gewählt.' : `Pivot ist das ${amEnde ? 'letzte' : 'erste'} Element, ${F(s, 'a')[amEnde ? l : f]}.`}` : f === l ? `Teilfeld mit nur einem Wert: ${F(s, 'a')[f]} steht schon richtig.` : f > l ? `${leer(f, l)}. ${w && l === w.l ? 'Rechts' : 'Links'} vom Pivot liegt nichts, also ist nichts zu tun.` : '';
     if (s.kind === 'cond') return i === f && !amEnde ? '' : `${F(s, 'a')[i]} ist ${s.res ? `${ab ? 'mindestens' : 'höchstens'} so groß wie` : `${ab ? 'kleiner' : 'größer'} als`} das Pivot ${V(s, 'pivot')}.${s.res ? '' : ' Bleibt rechts.'}`;
     if (/^Bis Index/.test(t)) return i === V(s, 'p') ? '' : `${F(s, 'a')[V(s, 'p')]} kommt nach links zu den ${ab ? 'großen' : 'kleinen'} Werten.`;
     return t.replace(/ und bleibt dort für immer/, ' und steht damit endgültig richtig');
   },
   male(s, c, m, f) {
     const a = V(s, 'f'), l = V(s, 'l'), i = V(s, 'i'), p = V(s, 'p'); m.range = [a, l, 'Teilfeld']; m.a.forEach((_, k) => { if (k < a || k > l) m.c[k] = 'aus'; });
-    if (fn(s) === 'Quicksort') { if (a === l) c.done.add(a); else if (!vorab) m.c[amEnde ? l : a] = 'pivot'; return; }
+    if (fn(s) === 'Quicksort') { if (a === l) c.done.add(a); else if (a < l && !vorab) m.c[amEnde ? l : a] = 'pivot'; return; }
     if (/endgültig/.test(f.cap)) { c.done.add(p); bis(a, p - 1).forEach(k => m.c[k] = 'klein'); bis(p + 1, l).forEach(k => m.c[k] = 'gross'); return; }
     if (i === undefined) { m.c[a] = 'pivot'; return; }
     m.c[amEnde ? l : a] = 'pivot'; bis(amEnde ? a : a + 1, p).forEach(k => m.c[k] = 'klein'); bis(p + 1, s.kind === 'cond' ? i - 1 : i).forEach(k => m.c[k] = 'gross'); if (s.kind === 'cond') m.c[i] = 'cmp'; m.ptr = { i, p };
@@ -427,7 +430,11 @@ function allgemein(s, c, A, gl = {}) {
   R.forEach(a => {
     if (a.rows) { const K = a.rows.map(z => z.map(() => '')), mal = (L, f) => L.forEach(([id, i]) => { const z = a.rid.indexOf(id); if (z >= 0) K[z][i] = f; }); if (s.kind === 'cond') mal(s.acc, 'cmp'); else mal(s.acc, 'neu'); mal(s.wr, 'zug'); m.R.push({ id: a.id, name: a.name, rows: a.rows, c: K }); return; }
     const k = c.gen[a.id] = c.gen[a.id] || {}; const mk = a.m || [], neu = Object.fromEntries(a.a.map((v, i) => ['a' + i, mitMarke(v, mk[i])])), tok = { ...wandern(k, neu) }; const cl = a.a.map(() => ''); if (s.kind === 'cond') s.acc.forEach(([id, i]) => { if (id === a.id) cl[i] = 'cmp'; }); s.wr.forEach(([id, i]) => { if (id === a.id) cl[i] = 'zug'; }); m.R.push({ id: a.id, name: a.name, a: a.a, z: a.a.map((_, i) => gl[mk[i]] || ''), tok, c: cl }); });
-  if (A && m.R[0] && !m.R[0].rows) { const a = A.range && V(s, A.range[0]), b = A.range && V(s, A.range[1]), n = m.R[0].a.length; m.ptr = {}; (A.ptr || '').split(' ').filter(Boolean).forEach(k => { const v = V(s, k); if (Number.isInteger(v) && v >= 0 && v < n) m.ptr[k] = v; }); if (A.range && a <= b) m.R[0].c.forEach((x, i) => { if (!x && (i < a || i > b)) m.R[0].c[i] = 'aus'; });
+  if (A && m.R[0] && !m.R[0].rows) { const a = A.range && V(s, A.range[0]), b = A.range && V(s, A.range[1]), n = m.R[0].a.length; m.ptr = {}; (A.ptr || '').split(' ').filter(Boolean).forEach(k => { const v = V(s, k); if (Number.isInteger(v) && v >= 0 && v < n) m.ptr[k] = v; }); 
+    if (/^quicksort$/.test(A.von || A.id) && a !== undefined && b !== undefined) {          // was endgültig steht, bleibt auch nach der Rückkehr aus den Aufrufen erkennbar
+      const D = c.fest = c.fest || new Set(); if (/für immer/.test(s.note)) D.add(V(s, 'p')); if (fn(s) === 'Quicksort' && s.kind === 'cond' && a === b) D.add(a);
+      m.R[0].titel = a > b ? leer(a, b) : `Teilfeld ${a} bis ${b}`; m.R[0].c.forEach((x, i) => { if (!x) m.R[0].c[i] = D.has(i) ? 'fertig' : i < a || i > b ? 'aus' : ''; });
+    } else if (A.range && a <= b) m.R[0].c.forEach((x, i) => { if (!x && (i < a || i > b)) m.R[0].c[i] = 'aus'; });
     if (A.haelften && (m.grenzen = grenzen(s))) { const g = m.grenzen, c = m.R[0].c; bis(g.f1, g.l1).forEach(i => c[i] = c[i] || 'klein'); bis(g.f2, g.l2).forEach(i => c[i] = c[i] || 'gross'); } }
   return m;
 }
@@ -437,7 +444,7 @@ function allgemeinBild(m, W) {
       const n = Math.max(1, ...r.rows.map(z => z.length)), sl = Math.min(74, (W - 64) / n), x0 = (W - sl * n) / 2 + 14, pre = 'r' + q0; items.push(txt(pre + 'n', W / 2, y + 10, 'Matrix ' + r.name, 'klein')); r.rows[0].forEach((_, i) => items.push(txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 30, i, 'idx')));
       r.rows.forEach((z, k) => { items.push(txt(pre + 'z' + k, x0 - 14, y + 56 + k * 36, k, 'idx')); z.forEach((v, i) => items.push({ k: 'box', id: pre + 't' + k + ',' + i, x: x0 + (i + .5) * sl, y: y + 56 + k * 36, w: sl - 4, h: 32, t: v === '?' ? '–' : v, c: r.c[k][i] })); }); y += 56 + r.rows.length * 36 + 6; return;
     }
-    const q = matrix ? q0 + 1 : q0, n = r.a.length || 1, sl = Math.min(q ? 56 : 74, (W - 12) / n), x0 = (W - sl * n) / 2, zahl = r.a.map(Number).filter(Number.isFinite), hi = Math.max(1, ...zahl), lo = Math.min(0, ...zahl), hoch = q ? 0 : 150, pre = 'r' + q; items.push(txt(pre + 'n', W / 2, y + 10, 'Feld ' + r.name, 'klein'));
+    const q = matrix ? q0 + 1 : q0, n = r.a.length || 1, sl = Math.min(q ? 56 : 74, (W - 12) / n), x0 = (W - sl * n) / 2, zahl = r.a.map(Number).filter(Number.isFinite), hi = Math.max(1, ...zahl), lo = Math.min(0, ...zahl), hoch = q ? 0 : 150, pre = 'r' + q; items.push(txt(pre + 'n', W / 2, y + 10, r.titel || 'Feld ' + r.name, 'klein'));
     if (!q) { const u = hoch / (hi - lo), base = y + 48 + hi * u; r.a.forEach((v, i) => items.push({ k: 'bar', id: pre + 't' + r.tok['a' + i].id, x: x0 + (i + .5) * sl, y: base, w: Math.max(12, sl - 8), h: Number.isFinite(+v) ? +v * u : 5, t: v === '?' ? '–' : v, z: r.z[i], c: r.c[i], arc: .5 }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 48 + hoch + (lo < 0 ? 34 : 16), i, 'idx'))); y += 48 + hoch + 44; if (m.grenzen) { items.push(...grenzBild(m.grenzen, n, i => x0 + (i + .5) * sl, W, y - 4)); y += GRENZ_H; } else if (m.ptr) { items.push(...zeiger(m.ptr, i => x0 + (i + .5) * sl, y)); y += 36; } } else { r.a.forEach((v, i) => items.push({ k: 'box', id: pre + 't' + i, x: x0 + (i + .5) * sl, y: y + 40, w: sl - 4, h: 34, t: v === '?' ? '–' : v, z: r.z[i], c: r.c[i] || 'neu' }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 68, i, 'idx'))); y += 88; } });
   return { H: Math.max(y, 40), items, vars: m.vars };
 }
