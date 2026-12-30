@@ -1,0 +1,25 @@
+# Läuft bei jedem Pull Request und auf main: Fehler fallen vor dem Zusammenführen auf
+name: Prüfen
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  seite:
+    name: Tests der Seite
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/test.js
+  compiler:
+    name: Gegenprobe mit g++ und Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: node tests/echt.js

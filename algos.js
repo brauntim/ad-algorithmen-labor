@@ -5,7 +5,7 @@
 const FOLGE = [34, 45, 12, 34, 23, 18, 38, 17, 43, 7];
 const arr = (n, a) => `int ${n}[${a.length}]={${a.join(',')}};`;
 const sorter = (call) => (i) => `int main() { ${arr('a', i.a)} ${call(i.a)} }`;
-const T5 = [[5, 1, 6, 2, 3, 7], [1, 2, 3, 4], [9, 7, 5, 3, 1], [4, 4, 2, 4, 1], [8]].map(a => ({ a }));
+const T5 = [[5, 1, 6, 2, 3, 7], [1, 2, 3, 4], [9, 7, 5, 3, 1], [4, 4, 2, 4, 1], [8], [6, 4], [4, 6], [9, 7, 33, 2], [9, 33, 38, 7, 31, 7, 27], [3, 40, 14, 36, 5, 18, 23, 12, 16, 6, 39, 35]].map(a => ({ a }));      // die langen Folgen brauchen einen Heap mit vier Ebenen
 
 const A = [];
 
@@ -167,7 +167,7 @@ A.push({
   pseudo: ['Falls nur ein Wert: gib ihn zurück', 'Divide: teile in zwei Teile', 'beste Randsumme links (von der Mitte nach links)', 'beste Randsumme rechts (von der Mitte nach rechts)', 'Conquer und Merge: Maximum aus links, rechts, Randsumme1 + Randsumme2'],
 });
 /* Matrix: Eingabe a = Feld von Zeilen */
-const matT = [[[5, -2, -1, -3], [-1, 4, 2, 2], [-5, 4, -3, 4]], [[-2, -3], [-1, -4]], [[1, 2], [3, 4]], [[3, -7, 2]], [[-4], [6], [-1], [2]], [[1, 2, -1, -4, -20], [-8, -3, 4, 2, 1], [3, 8, 10, 1, 3], [-4, -1, 1, 7, -6]]].map(a => ({ a }));
+const matT = [[[5, -2, -1, -3], [-1, 4, 2, 2], [-5, 4, -3, 4]], [[-2, -3], [-1, -4]], [[1, 2], [3, 4]], [[3, -7, 2]], [[-4], [6], [-1], [2]], [[1, 2, -1, -4, -20], [-8, -3, 4, 2, 1], [3, 8, 10, 1, 3], [-4, -1, 1, 7, -6]], [[-6, 0]]].map(a => ({ a }));
 A.push({
   id: 'maxteilsum2d', name: 'MaxTeilSum2D (Matrix)', vl: 4, src: [], quelle: 'Übungsblatt 2, Aufgabe 3', herkunft: 'eigener Code zur Übungsaufgabe, nicht von der Folie', view: 'summe', matrix: 1, zeit: 'Θ(m² · n) bei m Zeilen und n Spalten, bei n × n also Θ(n³)',
   code: `int getMax(int **a, int m, int n) {
@@ -427,7 +427,7 @@ A.push({
     bin[t]=⟦insert⟧; }                                //@ {insert} steht jetzt auf Position {t}. //#
   for (i=0;i<newn;i++) if (⟦bin[i]!=-1⟧) a[j++]=bin[i];
   delete [] bin; }`,
-  felder: [['a', 'Folge (Werte ab 0)', FOLGE]], min: 0, rowsArr: 'bin', driver: sorter(a => `MapSort(a,${a.length},1.0);`), tests: [[5, 1, 6, 2, 3, 7], [1, 2, 3, 4], [9, 7, 5, 3, 1], [40, 2, 38, 1, 39]].map(a => ({ a })),
+  felder: [['a', 'Folge (Werte ab 0)', FOLGE]], min: 0, rowsArr: 'bin', driver: sorter(a => `MapSort(a,${a.length},1.0);`), tests: [[5, 1, 6, 2, 3, 7], [1, 2, 3, 4], [9, 7, 5, 3, 1], [40, 2, 38, 1, 39], [5, 8, 8, 7]].map(a => ({ a })),
   fix: 'Hier läuft es mit c = 1,0 wie im Folienbeispiel. −1 bedeutet „nicht belegt“, also keine negativen Werte eingeben. Sind alle Werte gleich, wird dist zu 0 und der Folien-Code scheitert.',
   idee: 'Bei gleichverteilten Zahlen kannst du ausrechnen, wo ein Wert ungefähr landet. Wie?',
   konzept: 'Position = (Wert − Minimum) / mittlerer Abstand. Ist sie besetzt, schiebst du wie bei Insertion Sort nach links oder rechts bis zur nächsten freien Stelle.',
@@ -534,7 +534,7 @@ object queue1::first_objekt() {
 }`,
   felder: [['ops', 'Ablauf (Zahl = enqueue, d = dequeue)', '7 17 34 d 5 8 9 d d']],
   driver: ops('queue1', 'q', '(5)', o => o === 'd' ? 'if (!q.IsEmpty()) cout<<q.dequeue()<<" ";' : `q.enqueue(${o | 0});`),
-  tests: ['1 2 3 d d d', '1 2 3 4 5 6 d d', '1 d 2 d 3 d 4 d 5 d 6 d', '1 2 3 4 5 d 6 d d d d d', '9 d d 8 d'].map(ops => ({ ops })),
+  tests: ['1 2 3 d d d', '1 2 3 4 5 6 d d', '1 d 2 d 3 d 4 d 5 d 6 d', '1 2 3 4 5 d 6 d d d d d', '9 d d 8 d', 'd 2 6 d'].map(ops => ({ ops })),
   fix: 'Die Fehlerbehandlung im else-Zweig lässt die Folie offen.',
   idee: 'first == last kann „leer“ oder „voll“ heißen. Wie unterscheidet die Klasse das?',
   konzept: 'Das Feld ist ein Ring: Mit % size springt der Zeiger vom Ende zurück auf 0. Zwei Merker (empty, full) klären, was first == last bedeutet.',
@@ -672,7 +672,7 @@ void searchtree1::Print(tree_element1 *root) {
 }`,
   felder: [['ops', 'Ablauf (Zahl = Insert, ?Zahl = Contains)', '6 3 8 1 7 9 ?7 ?4']],
   driver: ops('searchtree1', 't', '', o => o[0] === '?' ? `if (t.Contains(${o.slice(1) | 0})) cout<<"ja"<<endl; else cout<<"nein"<<endl;` : `t.Insert(${o | 0}); t.Print();`),
-  tests: ['45 23 57 12', '1 2 3 4 ?4 ?5', '5 5 3 ?3', '9 4 7 5 ?5 ?6', '?1 2 ?2'].map(ops => ({ ops })),
+  tests: ['45 23 57 12', '1 2 3 4 ?4 ?5', '5 5 3 ?3', '9 4 7 5 ?5 ?6', '?1 2 ?2', '50 30 70 20 10 5 60 80'].map(ops => ({ ops })),
   fix: 'Ohne Destruktor und DeleteTree (V11 S. 4), damit es übersichtlich bleibt. DeleteValue lässt die Folie als Übung offen (V11 S. 15 und Blatt 7), deshalb fehlt es hier auch.',
   idee: 'An welcher Stelle hört die Suche auf, wenn der Wert fehlt? Was hat das mit dem Einfügen zu tun?',
   konzept: 'Kleiner oder gleich geht nach links, größer nach rechts. Eingefügt wird immer dort, wo der Suchweg auf NULL trifft. Print läuft Inorder: links, Knoten, rechts, und gibt darum sortiert aus.',
@@ -790,7 +790,7 @@ void avltree1::Insert(avlelem1* &elem,object o) {
 }`,
   felder: [['ops', 'Werte einfügen', '7 12 15 18 23 27 34']],
   driver: ops('avltree1', 't', '', o => `t.Insert(${o | 0}); t.Print();`),
-  tests: ['1 2 3', '3 2 1', '3 1 2', '1 3 2', '50 30 70 20 40 60 80 10 25 45', '7 6 5 4 3 2 1'].map(ops => ({ ops })),
+  tests: ['1 2 3', '3 2 1', '3 1 2', '1 3 2', '50 30 70 20 40 60 80 10 25 45', '7 6 5 4 3 2 1', '23 5 13 8 10 9'].map(ops => ({ ops })),
   fix: 'Print steht für den AVL-Baum nicht auf den Folien; ich habe es vom Suchbaum (V11) übernommen. Löschen ist dort als Übungsaufgabe offen gelassen (V12 S. 29) und fehlt deshalb.',
   idee: 'Links ist zu hoch. In welche Richtung musst du drehen? Und was, wenn der innere Enkel schuld ist?',
   konzept: 'Nach dem Einfügen jeden Knoten auf dem Rückweg prüfen. Außen zu hoch: einfache Rotation. Innen zu hoch: erst das Kind drehen, dann den Knoten selbst. NULL hat Höhe −1.',
@@ -800,7 +800,7 @@ void avltree1::Insert(avlelem1* &elem,object o) {
 /* ---------------- Vorlesung 17: Textsuche ---------------- */
 const text = f => i => `int main() { char T[]="${clean(i.t)}"; char M[]="${clean(i.m)}"; int ergebnis = ${f}(T,${clean(i.t).length},M,${clean(i.m).length}); }`;
 const clean = s => String(s).toUpperCase().replace(/[^A-Z ,]/g, '');
-const tT = [{ t: 'ANANAS', m: 'ANA' }, { t: 'ENDE GUT, ALLES GUT', m: 'GUT' }, { t: 'AAAA', m: 'AA' }, { t: 'BAAA', m: 'CAA' }, { t: 'ABC', m: 'XYZ' }, { t: 'WAS IST DAS, WAS', m: 'WAS' }];
+const tT = [{ t: 'ANANAS', m: 'ANA' }, { t: 'ENDE GUT, ALLES GUT', m: 'GUT' }, { t: 'AAAA', m: 'AA' }, { t: 'BAAA', m: 'CAA' }, { t: 'ABC', m: 'XYZ' }, { t: 'WAS IST DAS, WAS', m: 'WAS' }, { t: 'RHABARBERBAR', m: 'BAR' }, { t: 'CCBACABACC', m: 'AC' }, { t: 'AABCB', m: 'B' }, { t: 'A', m: 'B' }];
 A.push({
   id: 'naive-suche', name: 'Naive Textsuche', vl: 17, src: [[17, 5], [17, 6]], view: 'text', off: 'i', zeit: 'Best und Average Case Θ(n), Worst Case Θ(n·m)',
   code: `int NaiveSearch(char Text[],int n, char Muster[],int m)
