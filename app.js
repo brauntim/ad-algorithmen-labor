@@ -303,12 +303,25 @@ function gapView() {
   <div class="act"><button class="go" id="check">Lücken prüfen</button><button id="solve">Lösung einer Lücke zeigen</button><button id="clear">Leeren</button></div><div class="res" id="res" role="status"></div>`;
 }
 function checkGaps() {
-  const g = gaps(), inp = [...document.querySelectorAll('.gap')], parts = A.gapCode.split(/⟦[^⟧]*⟧/); let good = 0; const say = [];
+  const g = gaps(), inp = [...document.querySelectorAll('.gap')], parts = A.gapCode.split(/⟦[^⟧]*⟧/); let good = 0; const say = [], wert = inp.map(e => e.value.trim()), sauber = x => x && !/[;{}]/.test(x.replace(/;$/, ''));
+  const baue = f => parts.reduce((a, b, i) => a + f(i - 1) + b), alleTests = code => A.tests.every((_, i) => out(trial(code, i)) === out(ref(A, i)));
+  // Lücken einer Zeile gehören zusammen: swap(a, p, i) tauscht dasselbe wie swap(a, i, p), einzeln eingesetzt wäre es swap(a, p, p)
+  const zeile = []; parts.slice(0, -1).reduce((n, p, k) => zeile[k] = n + p.split('\n').length - 1, 0);
+  const paar = new Set(); if (!A.graph) new Set(zeile).forEach(z => {
+    const K = zeile.flatMap((x, k) => x === z ? [k] : []), anders = K.filter(k => norm(wert[k]) !== norm(g[k][0]));
+    if (anders.length < 2 || !K.every(k => sauber(wert[k])) || !alleTests(baue(i => K.includes(i) ? wert[i] : g[i][0]))) return;
+    K.forEach(k => paar.add(k)); say.push(`Lücken ${K.map(k => k + 1).join(', ').replace(/, (?=[^,]*$)/, ' und ')}: <code>${K.map(k => esc(wert[k])).join('</code> und <code>')}</code> bestehen zusammen alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${K.map(k => esc(g[k][0])).join('</code> und <code>')}</code>.`);
+  });
   inp.forEach((e, k) => {
-    const v = e.value.trim(); let ok = g[k].some(x => norm(x) === norm(v));
+    const v = wert[k]; let ok = paar.has(k) || g[k].some(x => norm(x) === norm(v));
     if (!ok && v && !A.graph) {
-      const code = parts.reduce((a, b, i) => a + (i - 1 === k ? v : g[i - 1][0]) + b);
-      if (!/[;{}]/.test(v.replace(/;$/, '')) && A.tests.every((_, i) => out(trial(code, i)) === out(ref(A, i)))) { ok = true; say.push(`Lücke ${k + 1}: <code>${esc(v)}</code> besteht alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${esc(g[k][0])}</code>.`); }
+      const mit = x => baue(i => i === k ? x : g[i][0]), besteht = x => alleTests(mit(x));
+      const roh = v.replace(/;$/, ''), teile = roh.split('&&');
+      if (sauber(v) && besteht(v)) { ok = true; say.push(`Lücke ${k + 1}: <code>${esc(v)}</code> besteht alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${esc(g[k][0])}</code>.`); }
+      else if (sauber(v) && teile.length === 2 && besteht(teile[1] + '&&' + teile[0])) {      // richtige Teile, aber der Zugriff steht vor der Grenze
+        const f = A.tests.map((_, i) => trial(mit(v), i).error).find(Boolean), c = x => `<code>${esc(x.trim())}</code>`;
+        say.push(`Lücke ${k + 1}: Beide Teile stimmen, aber die Reihenfolge ist hier wichtig. <code>&amp;&amp;</code> prüft von links nach rechts und hört beim ersten Nein auf. Bei dir wird ${c(teile[0])} vor ${c(teile[1])} geprüft${f ? `, und das führt zum Fehler: ${esc(f.msg)}` : ''}. Die Grenze muss zuerst stehen, sie schützt den Zugriff auf das Feld.`);
+      }
     }
     e.classList.toggle('ok', ok); e.classList.toggle('no', !ok && !!v); if (ok) good++;
   });
