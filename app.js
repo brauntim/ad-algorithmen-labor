@@ -307,8 +307,13 @@ function checkGaps() {
   inp.forEach((e, k) => {
     const v = e.value.trim(); let ok = g[k].some(x => norm(x) === norm(v));
     if (!ok && v && !A.graph) {
-      const code = parts.reduce((a, b, i) => a + (i - 1 === k ? v : g[i - 1][0]) + b);
-      if (!/[;{}]/.test(v.replace(/;$/, '')) && A.tests.every((_, i) => out(trial(code, i)) === out(ref(A, i)))) { ok = true; say.push(`Lücke ${k + 1}: <code>${esc(v)}</code> besteht alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${esc(g[k][0])}</code>.`); }
+      const mit = x => parts.reduce((a, b, i) => a + (i - 1 === k ? x : g[i - 1][0]) + b), besteht = x => A.tests.every((_, i) => out(trial(mit(x), i)) === out(ref(A, i)));
+      const roh = v.replace(/;$/, ''), teile = roh.split('&&');
+      if (!/[;{}]/.test(roh) && besteht(v)) { ok = true; say.push(`Lücke ${k + 1}: <code>${esc(v)}</code> besteht alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${esc(g[k][0])}</code>.`); }
+      else if (!/[;{}]/.test(roh) && teile.length === 2 && besteht(teile[1] + '&&' + teile[0])) {      // richtige Teile, aber der Zugriff steht vor der Grenze
+        const f = A.tests.map((_, i) => trial(mit(v), i).error).find(Boolean), c = x => `<code>${esc(x.trim())}</code>`;
+        say.push(`Lücke ${k + 1}: Beide Teile stimmen, aber die Reihenfolge ist hier wichtig. <code>&amp;&amp;</code> prüft von links nach rechts und hört beim ersten Nein auf. Bei dir wird ${c(teile[0])} vor ${c(teile[1])} geprüft${f ? `, und das führt zum Fehler: ${esc(f.msg)}` : ''}. Die Grenze muss zuerst stehen, sie schützt den Zugriff auf das Feld.`);
+      }
     }
     e.classList.toggle('ok', ok); e.classList.toggle('no', !ok && !!v); if (ok) good++;
   });
