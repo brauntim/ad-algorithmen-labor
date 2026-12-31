@@ -7,8 +7,8 @@ const inner = d => {
   const t = (x, y, s, k = '', z = '') => s === undefined || s === '' ? '' : `<text x="${x}" y="${y}" class="${k}"${d.fs ? ` style="font-size:${d.fs.toFixed(1)}px"` : ''}>${esc(s)}${z ? `<tspan class="ab">${z}</tspan>` : ''}</text>`;
   switch (d.k) {
     case 'bar': { const h = Math.max(5, Math.abs(d.h)), up = d.h >= 0; return `<rect x="${-d.w / 2}" y="${up ? -h : 0}" width="${d.w}" height="${h}" rx="5"/>` + t(0, up ? -h - 12 : h + 13, d.t, 'val', d.z); }
-    case 'box': return `<rect x="${-d.w / 2}" y="${-d.h / 2}" width="${d.w}" height="${d.h}" rx="${d.r === undefined ? 6 : d.r}"/>` + t(0, 1, d.t, 'in', d.z);
-    case 'node': return `<circle r="${d.r || 21}"/>` + t(0, 1, d.t, 'in' + (String(d.t).length + (d.z ? 1 : 0) > (d.r < 20 ? 3 : 4) ? ' sm' : ''), d.z) + t((d.r || 21) + 9, -(d.r || 21) + 1, d.sub, 'val sm');
+    case 'box': return `<rect x="${-d.w / 2}" y="${-d.h / 2}" width="${d.w}" height="${d.h}" rx="${d.r === undefined ? 6 : d.r}"/>` + (d.zf ? `<path class="zf" d="M${d.w / 2 - d.zf} ${-d.h / 2}V${d.h / 2}"/>` : '') + t(d.zf ? -d.zf / 2 : 0, 1, d.t, 'in', d.z);
+    case 'node': return `<circle r="${d.r || 21}"/>` + t(0, 1, d.t, 'in' + (String(d.t).length + (d.z ? 1 : 0) > (d.r < 20 ? 3 : 4) ? ' sm' : ''), d.z) + (d.links ? t(-(d.r || 21) - 3, -(d.r || 21) + 3, d.sub, 'val sm rechts') : t((d.r || 21) + 3, -(d.r || 21) + 3, d.sub, 'val sm links'));
     case 'line': return '';
     default: return t(0, 0, d.t, d.k === 'text' ? '' : 'val');
   }
@@ -30,7 +30,7 @@ class Buehne {
         if (e) e.g.remove(); const g = document.createElementNS(NS, d.k === 'line' ? 'line' : 'g'); (d.k === 'line' ? this.L : this.G).appendChild(g);
         e = { g, k: d.k, cur: { ...p, ...(d.von || {}), o: 0 } }; this.M.set(d.id, e);
       }
-      const sig = [d.k, d.w, d.h, d.r, d.t, d.sub, d.fs, d.z].join('|'); if (e.sig !== sig) { e.sig = sig; if (d.k !== 'line') e.g.innerHTML = inner(d); }
+      const sig = [d.k, d.w, d.h, d.r, d.t, d.sub, d.fs, d.z, d.links].join('|'); if (e.sig !== sig) { e.sig = sig; if (d.k !== 'line') e.g.innerHTML = inner(d); }
       e.g.setAttribute('class', 'it ' + d.k + ' ' + (d.c || ''));
       e.from = { ...e.cur }; e.to = p; e.arc = d.k !== 'line' && d.arc && Math.abs(p.x - e.cur.x) > 4 ? Math.min(46, 14 + Math.abs(p.x - e.cur.x) * .25) * (d.arc) : 0; e.weg = false;
       if (e.arc) this.G.appendChild(e.g);
@@ -60,7 +60,7 @@ const line = (id, a, b, c) => ({ k: 'line', id, x: a[0], y: a[1], x2: b[0], y2: 
 /* Welcher Wert ist wohin gewandert? alt/neu: Platz -> Wert. Gleiche Werte behalten ihre Identität. */
 function wandern(ctx, neu) {
   const alt = ctx.tok || {}, out = {}, frei = []; ctx.n = ctx.n || 0;
-  Object.keys(alt).forEach(k => { if (neu[k] === alt[k].v) out[k] = alt[k]; else frei.push(alt[k]); });
+  Object.keys(alt).sort((p, q) => (q[0] === 'b') - (p[0] === 'b')).forEach(k => { if (neu[k] === alt[k].v) out[k] = alt[k]; else frei.push(alt[k]); });      // zuerst aus der zweiten Reihe (Zurückkopieren)
   Object.keys(neu).forEach(k => { if (out[k]) return; const i = frei.findIndex(t => t.v === neu[k]); out[k] = i >= 0 ? frei.splice(i, 1)[0] : { id: ++ctx.n, v: neu[k] }; });
   return ctx.tok = out;
 }
@@ -108,9 +108,11 @@ function balken(m, W) {
   m.a.forEach((v, i) => {
     items.push(txt('i' + i, x(i), unten + (lo < 0 ? 34 : 16), i, 'idx'));
     if (v === null) items.push({ k: 'box', id: 'loch' + i, x: x(i), y: base - 14, w: Math.max(12, sl - 9), h: 28, c: 'loch' });
-    else items.push(bar(m.tok['a' + i].id, i, base, v, m.c[i], m.heb && m.heb.includes(i) ? 1 : m.b ? 0 : .5, za[i]));
+    else items.push(bar(m.tok['a' + i].id, i, base, v, m.c[i], m.heb && m.heb.includes(i) ? 1 : m.b ? 0 : .5, za[i])); if (m.von && m.von[i] !== undefined) items[items.length - 1].von = { x: x(m.von[i]), y: base };
   });
-  if (m.hand !== undefined) { items.push(bar(m.tok.hand.id, m.handAt, base - 62, m.hand, 'hand', 0, m.zh)); }
+  if (m.hand !== undefined) {                             // key liegt neben dem Feld: fester Platz über Index j, bis er zurückgeschrieben wird
+    const h = m.handAt, li = h > 0; items.push({ ...bar(m.tok.hand.id, h, 50, m.hand, 'hand', 0, m.zh), h: 22, von: { x: x(h), y: base } }, txt('keyname', x(h) + (li ? -1 : 1) * (sl / 2 + 18), 39, 'key', 'ptr'));
+  }
   if (lo < 0) items.push(line('null', [x0, base], [x0 + sl * n, base], 'achse'));
   let y = unten + (lo < 0 ? 54 : 38);
   if (m.range) { const [f, l, t, c] = m.range; if (l >= f) { items.push(line('bereich', [x(f) - sl / 2 + 3, y - 10], [x(l) + sl / 2 - 3, y - 10], 'bereich ' + (c || '')), txt('bereich-t', (x(f) + x(l)) / 2, y + 5, t, 'klein')); } y += 22; }
@@ -118,7 +120,7 @@ function balken(m, W) {
   if ('range2' in m) y += 28;
   if (m.grenzen) { items.push(...grenzBild(m.grenzen, n, x, W, y + 2)); y += GRENZ_H; }
   else items.push(...zeiger(LAUF.an ? m.ptr : {}, i => m.rand && (i < 0 || i >= n) ? null : x(i), y + 4), ...(LAUF.an && m.rand ? amRand(m.ptr, n, W, y + 21) : [])), y += 28 + (m.ptr && Object.keys(m.ptr).length > 2 ? 24 : 8);
-  if (m.b) { const b2 = y + 20 + raum; items.push(txt('reihe2', W / 2, y + 2, m.bText, 'klein')); m.b.forEach((v, i) => { items.push({ k: 'box', id: 'platz' + i, x: x(i), y: b2 + 4, w: Math.max(12, sl - 9), h: 4, r: 2, c: 'boden', o: i >= m.bVon && i <= m.bBis ? 1 : .15 }); if (v !== null) items.push(bar(m.tok['b' + i].id, i, b2, v, 'neu', 0, zb[i])); }); if (LAUF.an) items.push(...zeiger(m.ptrB, x, b2 + 20)); y = b2 + 38; }
+  if (m.b) { const b2 = y + 20 + raum; items.push(txt('reihe2', W / 2, y + 2, m.bText, 'klein')); m.b.forEach((v, i) => { items.push({ k: 'box', id: 'platz' + i, x: x(i), y: b2 + 4, w: Math.max(12, sl - 9), h: 4, r: 2, c: 'boden', o: i >= m.bVon && i <= m.bBis ? 1 : .15 }); if (v !== null) { items.push(bar(m.tok['b' + i].id, i, b2, v, 'neu', 0, zb[i])); if (m.vonB && m.vonB[i] !== undefined) items[items.length - 1].von = { x: x(m.vonB[i]), y: base }; } }); if (LAUF.an) items.push(...zeiger(m.ptrB, x, b2 + 20)); y = b2 + 38; }
   return { H: y + 4, items };
 }
 /* Sortieren: merkt sich, was fertig ist, und verfolgt die Werte */
@@ -130,26 +132,26 @@ const sort = (o) => ({
     if (o.hebt) m.hebt = m.rand = 1; if (o.vorne) m.vorne = 1; if (o.zwei && !m.b) { m.b = Array(n).fill(null); m.bVon = 0; m.bBis = -1; m.bText = ''; }
     const neu = {}, da = new Set(), Mb = m.b ? marken(s, 'anew') : []; m.za = m.a.map((v, i) => { if (v === null) return ''; neu['a' + i] = mitMarke(v, M[i]); da.add(M[i]); return ctx.gl[M[i]] || ''; });
     m.zb = (m.b || []).map((v, i) => { if (v === null) return ''; const q = Mb[i - m.bVon]; neu['b' + i] = mitMarke(v, q); return ctx.gl[q] || ''; });
-    if (m.hand !== undefined) { const q = M.length ? bis(0, n - 1).find(i => !da.has(i)) : undefined; neu.hand = mitMarke(m.hand, q); m.zh = ctx.gl[q] || ''; }   // in der Hand ist der Wert, der im Feld fehlt
+    if (m.hand !== undefined) { const q = m.handM; neu.hand = mitMarke(m.hand, q); m.zh = ctx.gl[q] || ''; }
     const alt = ctx.tok || {}; m.tok = { ...wandern(ctx, neu) }; m.heb = m.a.map((v, i) => v !== null && alt['a' + i] && m.tok['a' + i].id !== alt['a' + i].id ? i : -1).filter(i => i >= 0);
     m.heb.forEach(i => { if (o.tausch && f.art === 'mitte' && !/fertig/.test(m.c[i])) m.c[i] = 'zug'; });
     m.max = ctx.max = Math.max(ctx.max || 0, ...a.map(Number)); return m;
   },
 });
-const L = { cmp: ['cmp', 'wird verglichen'], zug: ['zug', 'wird bewegt'], done: ['fertig', 'steht endgültig'], teil: ['teil', 'schon sortierter Teil'] };
+const L = { cmp: ['cmp', 'wird verglichen'], zug: ['zug', 'wird bewegt'], done: ['fertig', 'steht endgültig'], teil: ['neu', 'in sich sortiert, noch nicht endgültig'] };
 const S = {}, BAU = {}, konf = A => S[A.id] || (BAU[A.von || A.id] ? S[A.id] = BAU[A.von || A.id](A.opt || { bau: 'folie', ab: false }) : undefined);
 
 BAU['insertion-sort'] = ({ bau }) => { const re = bau === 'min', d = re ? -1 : 1, J = s => { const j = V(s, 'j'), n = V(s, 'n'); return j === undefined && bau === 'rek' && n !== undefined ? n - 1 : j; }; return sort({
-  hebt: 1, farben: [['hand', 'herausgenommener Wert'], L.cmp, L.teil], start: re ? 'Der letzte Wert allein ist schon sortiert. Los geht es mit dem vorletzten.' : 'Der erste Wert allein ist schon sortiert. Los geht es mit dem zweiten.',
+  hebt: 1, farben: [['hand', 'key (gemerkter Wert)'], L.cmp, L.zug, L.teil, ['alt', 'alte Kopie, wird noch überschrieben']], start: re ? 'Der letzte Wert allein ist in sich schon sortiert. Los geht es mit dem vorletzten.' : 'Der erste Wert allein ist in sich schon sortiert. Los geht es mit dem zweiten.',
   phase: s => J(s) === undefined || !F(s, 'a') ? '' : re ? `Index ${J(s)} wird einsortiert` : `Wert ${J(s) + 1} von ${F(s, 'a').length}`,
-  cap: (s, t) => /^(Der Vergleich beginnt|Zuerst die ersten|Ein einzelner)/.test(t) ? '' : /landet auf/.test(t) ? `${V(s, 'key')} kommt in die Lücke auf Index ${V(s, 'i') + d}. ${re ? 'Rechts' : 'Links'} davon ist alles sortiert.` : t,
+  cap: (s, t) => /^(Der Vergleich beginnt|Zuerst die ersten|Ein einzelner)/.test(t) ? '' : /landet auf/.test(t) ? `key = ${V(s, 'key')} kommt auf Index ${V(s, 'i') + d}. ${J(s) === (re ? 0 : F(s, 'a').length - 1) ? 'Damit ist alles sortiert.' : `Index ${re ? `${J(s)} bis ${F(s, 'a').length - 1}` : `0 bis ${J(s)}`} ist jetzt in sich sortiert.`}` : /herausgenommen/.test(t) ? `${V(s, 'key')} wird in key gemerkt und soll ${re ? 'rechts' : 'links'} einsortiert werden.` : /rückt eins/.test(t) ? `${F(s, 'a')[V(s, 'i')]} wird auf Index ${V(s, 'i') + d} kopiert und steht kurz doppelt da.` : t,
   male(s, c, m, f) {
     const i = V(s, 'i'), j = J(s), n = m.a.length;
-    if (/herausgenommen/.test(f.note)) { c.loch = j; c.key = V(s, 'key'); } else if (/rückt eins/.test(f.note)) c.loch = i; else if (/landet/.test(f.note)) c.loch = undefined;
-    const zu = c.loch === undefined ? j : j - d; (re ? bis(zu, n - 1) : bis(0, zu)).forEach(k => m.c[k] = 'teil'); if (c.loch !== undefined && (re ? j < c.loch : j > c.loch)) m.c[j] = 'teil';
-    if (s.kind === 'cond' && i >= 0 && i < n) m.c[i] = 'cmp'; if (/rückt eins/.test(f.note)) m.c[i + d] = 'zug';
+    if (/herausgenommen/.test(f.note)) { c.loch = j; c.key = V(s, 'key'); c.keyM = (c.ma || [])[j]; c.keyAt = j; } else if (/rückt eins/.test(f.note)) c.loch = i; else if (/landet/.test(f.note)) c.loch = undefined;
+    const zu = c.loch === undefined ? j : j - d; (re ? bis(zu, n - 1) : bis(0, zu)).forEach(k => m.c[k] = 'neu'); if (c.loch !== undefined && (re ? j < c.loch : j > c.loch)) m.c[j] = 'neu';
+    if (s.kind === 'cond' && i >= 0 && i < n) m.c[i] = 'cmp'; if (/rückt eins/.test(f.note)) { m.c[i + d] = 'zug'; m.von = { [i + d]: i }; }
     m.ptr = ganz({ i: /herausgenommen/.test(f.note) ? undefined : i, j: V(s, 'j') });
-    if (c.loch !== undefined) { m.a[c.loch] = null; m.hand = String(c.key); m.handAt = c.loch; } else m.c[i + d] = 'zug';
+    if (c.loch !== undefined) { m.c[c.loch] = 'alt'; m.hand = String(c.key); m.handM = c.keyM; m.handAt = c.keyAt; }      // Das Feld zeigt immer, was wirklich drinsteht else m.c[i + d] = 'zug';
   },
 }); };
 BAU['bubble-sort'] = ({ bau, ab }) => { const hi = bau === 'max'; return sort({
@@ -186,7 +188,7 @@ BAU['quicksort'] = ({ bau, ab }) => { const amEnde = bau === 'letztes', vorab = 
   },
 }); };
 BAU['merge-sort'] = ({ bau }) => { return sort({
-  zwei: 1, farben: [['cmp', 'werden verglichen'], ['klein', 'linke Hälfte'], ['gross', 'rechte Hälfte'], ['neu', 'gemischt in anew']], start: bau === 'iter' ? 'Einzelne Werte sind schon sortiert. Gemischt wird in Runden: erst Länge 1, dann 2, dann 4.' : 'Erst wird halbiert, bis nur einzelne Werte übrig sind. Dann wird gemischt.',
+  zwei: 1, farben: [['cmp', 'werden verglichen'], ['klein', 'linke Hälfte'], ['gross', 'rechte Hälfte'], ['neu', 'gemischt in anew'], ['alt', 'schon nach anew kopiert']], start: bau === 'iter' ? 'Einzelne Werte sind schon sortiert. Gemischt wird in Runden: erst Länge 1, dann 2, dann 4.' : 'Erst wird halbiert, bis nur einzelne Werte übrig sind. Dann wird gemischt.',
   phase: s => V(s, 'f') === undefined || V(s, 'l') === undefined ? '' : `Teilfeld ${V(s, 'f')} bis ${V(s, 'l')}`,
   still: s => fn(s) === 'Merge' && /^anew\[i\]=/.test(s.src),
   cap(s, t) {
@@ -201,7 +203,7 @@ BAU['merge-sort'] = ({ bau }) => { return sort({
     if (fertig) { bis(a, l).forEach(k => m.c[k] = 'neu'); return; }
     bis(a, mitte - 1).forEach(k => m.c[k] = 'klein'); bis(mitte, l).forEach(k => m.c[k] = 'gross'); if (i1 === undefined || i2 === undefined) return;
     m.b = Array(n).fill(null); m.bVon = a; m.bBis = l; m.bText = 'neues Feld anew'; { const q = V(s, 'i'); m.ptrB = Number.isInteger(q) && a + q <= l ? { i: a + q } : {}; } m.grenzen = grenzen(s); const w = F(s, 'anew') || [], z = i1 - a + i2 - mitte;
-    bis(a, i1 - 1).concat(bis(mitte, i2 - 1)).forEach(k => m.a[k] = null); bis(0, z - 1).forEach(k => m.b[a + k] = w[k]); if (s.kind === 'cond') m.c[i1] = m.c[i2] = 'cmp';
+    const weg = bis(a, i1 - 1).concat(bis(mitte, i2 - 1)), Mn = marken(s, 'anew'); weg.forEach(k => m.c[k] = 'alt'); m.vonB = {}; bis(0, z - 1).forEach(k => { m.b[a + k] = w[k]; const q = weg.find(p => String(m.a[p]) === String(w[k]) && (c.ma || [])[p] === Mn[k]); if (q !== undefined) m.vonB[a + k] = q; }); if (s.kind === 'cond') m.c[i1] = m.c[i2] = 'cmp';
   },
 }); };
 /* Heap: Baum und Feld zeigen dieselben Werte */
@@ -367,51 +369,80 @@ S.hanoi = {
 
 /* ================= Stapel, Schlange: ein Bild je Operation ================= */
 const proOp = (steps, wort) => { const fr = []; let vor = null; steps.forEach((s, i) => { const o = s.stack[0]; if (!o) return; const neu = s.kind === 'call' && s.stack.length === 1; if (neu) { vor = { i, op: o, s0: s }; fr.push(vor); } if (vor) { vor.bis = i; if (s.rv !== undefined && s.stack.length === 1) vor.rv = s.rv; } }); return fr.filter(f => !/^(stack1|queue1|~|Is)/.test(f.op)).map(f => ({ i: f.bis, cap: wort(f, steps[f.bis]), op: f })); };
+/* Stapel und Schlange: oben alle Operationen als Leiste, die laufende hervorgehoben. L: { l: Beschriftung, t: rein | raus | schau | voll | leer, w: Wert, p: Platz } */
+function leiste(L, nr, W) {
+  const b = 52, je = Math.max(1, Math.min(L.length, Math.floor((W - 8) / b))), z = Math.ceil(L.length / je);
+  return { H: z * 36, items: L.map((o, k) => ({ k: 'box', id: 'op' + k, x: W / 2 + (k % je - (Math.min(je, L.length) - 1) / 2) * b, y: 16 + Math.floor(k / je) * 36, w: b - 6, h: 30, r: 7, t: o.l, c: k === nr - 1 ? 'fertig' : k < nr ? 'chip' : 'chip spaeter' })) };
+}
+/* Dieselbe Leiste für Liste und Bäume: jeder Aufruf aus main ist eine Operation. i: Schritt, bei dem er beginnt */
+const RUF = { Append: '+', Insert: '+', DeleteValue: '−', Delete: '−', Contains: '?' };
+const aufrufe = st => st.flatMap((s, i) => { if (s.kind !== 'call' || s.stack.length !== 1) return []; const n = fn(s), o = /o=(-?\d+)/.exec(s.stack[0]); return RUF[n] && o ? [{ l: RUF[n] + o[1], i }] : []; });
+const stelle = (c, f) => ({ L: c.vor || [], nr: f.art === 'start' ? 0 : (c.vor || []).filter(o => o.i <= f.i).length });
+function mitLeiste(m, W, b) {
+  if (!m.L.length) return b; const w = Math.max(W, b.W || 0), x = Math.max(0, Math.min(w - W, (b.fokus || 0) - W / 2)), K = leiste(m.L, m.nr, W), h = K.H + 14;
+  return { ...b, H: b.H + h, items: [...K.items.map(d => ({ ...d, x: d.x + x })), ...b.items.map(d => ({ ...d, y: d.y + h, ...(d.k === 'line' ? { y2: d.y2 + h } : {}), ...(d.von && d.von.y !== undefined ? { von: { ...d.von, y: d.von.y + h } } : {}) }))] };
+}
 S.stapel = {
-  farben: [['neu', 'liegt im Stapel'], ['zug', 'gerade abgelegt'], ['cmp', 'gerade gelesen']], start: 'Der Stapel ist leer, tp steht auf −1.', ende: () => 'Fertig. Zuletzt abgelegt, zuerst wieder weg (LIFO).', phase: () => '',
-  frames: st => proOp(st, (f, s) => { const n = f.op.split('(')[0], w = V(f.s0, 'o'), v0 = V(f.s0, 'tp'), v1 = V(s, 'tp'); return n === 'push' ? (v0 === v1 ? `push(${w}): Der Stapel ist voll, ${w} wird nicht abgelegt.` : `push(${w}): ${w} kommt oben drauf, tp = ${v1}.`) : n === 'pop' ? (f.rv === undefined ? 'pop(): Der Stapel ist leer.' : `pop(): ${f.rv} wird oben weggenommen, tp = ${v1}.`) : `top(): Oben liegt ${f.rv}. Es bleibt liegen.`; }),
-  modell(s, c, f) { const o = F(s, 'o') || [], tp = V(s, 'tp'); return { o: o.slice(0, (tp === undefined ? -1 : tp) + 1), n: o.length || 5, tp: tp === undefined ? -1 : tp, art: f.cap.split('(')[0] }; },
-  bild(m, W) { const h = 42, H = m.n * h + 84, x = W / 2, items = [line('wl', [x - 62, 40], [x - 62, H - 28], 'achse'), line('wr', [x + 62, 40], [x + 62, H - 28], 'achse'), line('wb', [x - 62, H - 28], [x + 62, H - 28], 'achse')]; bis(0, m.n - 1).forEach(i => items.push(txt('i' + i, x - 82, H - 30 - (i + .5) * h, i, 'idx'))); m.o.forEach((v, i) => items.push({ k: 'box', id: 'e' + i, x, y: H - 30 - (i + .5) * h, w: 112, h: h - 5, t: v, c: i === m.tp && /push/.test(m.art) ? 'zug' : i === m.tp && /top/.test(m.art) ? 'cmp' : 'neu', von: { x, y: -20 } })); items.push(txt('tp', x + 98, H - 30 - (m.tp + .5) * h + (m.tp < 0 ? 6 : 0), '◀ tp', 'ptr')); return { H, items }; },
+  farben: [['fertig', 'gerade abgelegt'], ['geht', 'wird gerade weggenommen'], ['cmp', 'wird nur gelesen']], start: 'Der Stapel ist leer, tp steht auf −1.', ende: () => 'Fertig. Zuletzt abgelegt, zuerst wieder weg (LIFO).', phase: () => '',
+  vor: st => proOp(st, () => '').map(({ op: f, i }) => { const n = f.op.split('(')[0], w = V(f.s0, 'o'), v0 = V(f.s0, 'tp'), v1 = V(st[i], 'tp'); return n === 'push' ? { l: '+' + w, t: v0 === v1 ? 'voll' : 'rein', w, p: v1 } : n === 'pop' ? { l: f.rv === undefined ? 'pop' : '−' + f.rv, t: f.rv === undefined ? 'leer' : 'raus', w: f.rv, p: v0 } : { l: 'top', t: 'schau', w: f.rv, p: v0 }; }),
+  frames: st => proOp(st, (f, s) => { const n = f.op.split('(')[0], w = V(f.s0, 'o'), v0 = V(f.s0, 'tp'), v1 = V(s, 'tp'); return n === 'push' ? (v0 === v1 ? `push(${w}): Der Stapel ist voll, ${w} wird nicht abgelegt.` : `push(${w}): ${w} kommt oben drauf, tp = ${v1}.`) : n === 'pop' ? (f.rv === undefined ? 'pop(): Der Stapel ist leer.' : `pop(): ${f.rv} wird oben weggenommen, tp = ${v1}.`) : `top(): Oben liegt ${f.rv}. Es bleibt liegen.`; }).map((f, nr) => ({ ...f, nr: nr + 1 })),
+  modell(s, c, f) { const o = F(s, 'o') || [], tp = V(s, 'tp'), t = tp === undefined ? -1 : tp, L = c.vor || [], nr = f.art === 'ende' ? L.length : f.nr || 0, op = f.nr ? L[nr - 1] : null; return { o: o.slice(0, t + 1), n: o.length || 5, tp: t, L, nr, op }; },
+  bild(m, W) {
+    const K = leiste(m.L, m.nr, W), h = 44, x = W / 2, u = K.H + 30 + m.n * h, Y = i => u - (i + .5) * h, o = m.op, zelle = (id, i, t, c) => ({ k: 'box', id, x, y: Y(i), w: 78, h: h - 8, r: 8, t, c, von: { x, y: Y(i) - 40 } }), items = [...K.items, { k: 'box', id: 'boden', x, y: u + 4, w: 116, h: 5, r: 2, c: 'boden' }];
+    m.o.forEach((v, i) => items.push(zelle('e' + i, i, v, i === m.tp && o && o.t === 'rein' ? 'fertig' : i === m.tp && o && o.t === 'schau' ? 'cmp' : 'leise'), txt('i' + i, x + 58, Y(i), i, 'idx')));
+    if (o && o.t === 'raus') items.push({ ...zelle('weg' + m.nr, o.p, o.w, 'geht'), von: { x, y: Y(o.p) } });
+    items.push(txt('tp', x - 72, m.tp < 0 ? u + 4 : Y(m.tp), m.tp < 0 ? 'tp = −1 ▶' : 'tp ▶', 'ptr')); if (m.tp < 0) items[items.length - 1].x = x - 104;
+    return { H: u + 20, items };
+  },
 };
 S.schlange = {
-  farben: [['neu', 'wartet'], ['zug', 'gerade angestellt']], start: 'Die Schlange ist leer. first und last stehen beide auf 0.', ende: () => 'Fertig. Wer zuerst kommt, geht zuerst (FIFO).', phase: () => '',
-  frames: st => proOp(st, (f, s) => { const n = f.op.split('(')[0], w = V(f.s0, 'o'); return n === 'enqueue' ? (roh(f.s0, 'full') === 'true' ? `enqueue(${w}): Die Schlange ist voll, ${w} wird nicht angenommen.` : `enqueue(${w}): ${w} stellt sich hinten an. last rückt auf ${V(s, 'last')}.${roh(s, 'full') === 'true' ? ' Jetzt ist sie voll.' : V(s, 'last') === 0 ? ' Der Ring fängt wieder vorne an.' : ''}`) : `${n}(): ${f.rv} ${n === 'dequeue' ? `geht vorne raus. first rückt auf ${V(s, 'first')}.` : 'steht vorne.'}`; }),
-  modell(s, c, f) { const o = F(s, 'o') || [], n = o.length || 5, a = V(s, 'first') || 0, l = V(s, 'last') || 0, d = {}; if (roh(s, 'empty') === 'false') { let i = a; do { d[i] = o[i]; i = (i + 1) % n; } while (i !== l && Object.keys(d).length < n); } return { d, n, a, l, neu: /stellt sich/.test(f.cap) ? (l + n - 1) % n : -1 }; },
-  bild(m, W) { const R = Math.min(104, (W - 40) / 1.91 - 62), cx = W / 2, cy = 178, xy = (i, r) => { const w = -Math.PI / 2 + i * 2 * Math.PI / m.n; return [cx + Math.cos(w) * r, cy + Math.sin(w) * r]; }, items = []; bis(0, m.n - 1).forEach(i => { const p = xy(i, R), q = xy(i, R - 48); items.push({ k: 'node', id: 'pl' + i, x: p[0], y: p[1], r: 29, c: 'loch' }, txt('i' + i, q[0], q[1], i, 'idx')); if (m.d[i] !== undefined) items.push({ k: 'node', id: 'e' + i, x: p[0], y: p[1], r: 26, t: m.d[i], c: i === m.neu ? 'zug' : 'neu', von: { x: cx, y: cy } }); }); const pf = xy(m.a, R + 62), pl = xy(m.l, R + 62), gl = m.a === m.l; items.push(txt('first', pf[0], pf[1] - (gl ? 8 : 0), 'first', 'ptr'), txt('last', pl[0], pl[1] + (gl ? 9 : 0), 'last', 'ptr2')); return { H: 352, items }; },
+  farben: [['fertig', 'gerade angestellt'], ['geht', 'geht gerade raus']], start: 'Die Schlange ist leer. first und last stehen beide auf 0.', ende: () => 'Fertig. Wer zuerst kommt, geht zuerst (FIFO).', phase: () => '',
+  vor: st => proOp(st, () => '').map(({ op: f }) => { const n = f.op.split('(')[0], w = V(f.s0, 'o'), a = V(f.s0, 'first'), l = V(f.s0, 'last'); return n === 'enqueue' ? { l: '+' + w, t: roh(f.s0, 'full') === 'true' ? 'voll' : 'rein', w, p: l } : n === 'dequeue' ? { l: f.rv === undefined ? 'deq' : '−' + f.rv, t: f.rv === undefined ? 'leer' : 'raus', w: f.rv, p: a } : { l: 'first', t: 'schau', w: f.rv, p: a }; }),
+  frames: st => proOp(st, (f, s) => { const n = f.op.split('(')[0], w = V(f.s0, 'o'); return n === 'enqueue' ? (roh(f.s0, 'full') === 'true' ? `enqueue(${w}): Die Schlange ist voll, ${w} wird nicht angenommen.` : `enqueue(${w}): ${w} stellt sich hinten an. last rückt auf ${V(s, 'last')}.${roh(s, 'full') === 'true' ? ' Jetzt ist sie voll.' : V(s, 'last') === 0 ? ' Der Ring fängt wieder vorne an.' : ''}`) : `${n}(): ${f.rv} ${n === 'dequeue' ? `geht vorne raus. first rückt auf ${V(s, 'first')}.` : 'steht vorne.'}`; }).map((f, nr) => ({ ...f, nr: nr + 1 })),
+  modell(s, c, f) { const o = F(s, 'o') || [], n = o.length || 5, a = V(s, 'first') || 0, l = V(s, 'last') || 0, D = [], L = c.vor || [], nr = f.art === 'ende' ? L.length : f.nr || 0; if (roh(s, 'empty') === 'false') { let i = a; do { D.push([i, o[i]]); i = (i + 1) % n; } while (i !== l && D.length < n); } return { D, n, a, l, L, nr, op: f.nr ? L[nr - 1] : null }; },
+  bild(m, W) {
+    const K = leiste(m.L, m.nr, W), sl = Math.min(92, (W - 8) / m.n), x0 = (W - sl * m.n) / 2, X = i => x0 + (i + .5) * sl, y = K.H + 58, o = m.op, zelle = (id, i, t, c) => ({ k: 'box', id, x: X(i), y, w: sl - 10, h: 46, r: 8, t, c, von: { x: X(i), y: y - 44 } }), items = [...K.items], da = new Set(m.D.map(q => q[0]));
+    bis(0, m.n - 1).forEach(i => { if (!da.has(i) && !(o && o.t === 'raus' && o.p === i)) items.push({ ...zelle('leer' + i, i, '', 'frei'), von: {} }); items.push(txt('i' + i, X(i), y + 38, i, 'idx')); });
+    m.D.forEach(([i, v]) => items.push(zelle('e' + i, i, v, o && o.t === 'rein' && o.p === i ? 'fertig' : 'leise')));
+    if (o && o.t === 'raus') items.push({ ...zelle('weg' + m.nr, o.p, o.w, 'geht'), von: { x: X(o.p), y } });
+    items.push(txt('first', X(m.a), y + 62, '▲ first', 'ptr'), txt('last', X(m.l), y + (m.a === m.l ? 80 : 62), m.a === m.l ? 'last' : '▲ last', 'ptr2'), txt('belegt', W / 2, y + 108, m.a === m.l ? `first = last: Die Schlange ist ${m.D.length ? 'voll' : 'leer'}.` : '', 'klein'));
+    return { H: y + 122, items };
+  },
 };
 
 /* ================= Liste und Bäume: Knoten behalten ihre Identität ================= */
 S.liste = {
-  farben: [['cmp', 'curr'], ['zug', 'neu']], start: 'Die Liste ist leer: head und tail zeigen auf nichts.', ende: () => 'Fertig.', phase: s => s.stack[0] ? s.stack[0].replace(/o=/, '') : '',
+  vor: aufrufe, farben: [['cmp', 'curr'], ['fertig', 'gerade angehängt'], ['geht', 'gerade ausgehängt']], start: 'Die Liste ist leer: head und tail zeigen auf nichts.', ende: () => 'Fertig.', phase: s => s.stack[0] ? s.stack[0].replace(/o=/, '') : '',
   cap: (s, t) => /^Es gibt schon|^Es ist das erste Element|^Der Vorgänger|^Es war nicht/.test(t) ? '' : /^Die Liste war leer/.test(t) ? '' : /^Hinten anhängen/.test(t) ? `${V(s, 'o')} wird hinten angehängt.` : t, still: s => fn(s) === 'Append' && /^tail=[^=]/.test(s.src) || fn(s) === 'DeleteValue' && /^curr=curr/.test(s.src),
   capStill: (s, c) => fn(s) === 'Append' ? (s.list && s.list.length === 1 ? `Die Liste war leer. ${V(s, 'o')} ist jetzt head und tail.` : `${V(s, 'o')} wird hinten angehängt, tail zieht um.`) : s.list && s.list.length < (c.len || 0) ? `${V(s, 'o')} ist ausgehängt, die Lücke ist überbrückt.` : '',
-  modell(s, c, f) { const l = s.list || []; c.len = l.length; const p = Object.fromEntries(s.ptrs.map(([n, id]) => [n, id])); return { l, p, neu: /angehängt|war leer/.test(f.cap) ? p.elem : 0, frei: f.art === 'ende' }; },
-  bild(m, W) { const n = m.l.length, je = Math.min(112, Math.max(66, (W - 60) / (n + 1))), w = Math.max(W, je * (n + 1) + 50), x0 = (w - je * (n + 1)) / 2 + je / 2, y = 74, items = []; m.l.forEach((e, i) => { const x = x0 + i * je, wer = Object.keys(m.p).filter(k => m.p[k] === e.id && !(m.frei && !/head|tail/.test(k)) && !/^(elem|h|first)$/.test(k)); items.push(line('l' + e.id, [x + 22, y], [x + je - 24, y], 'pfeil'), { k: 'box', id: 'e' + e.id, x, y, w: 46, h: 42, t: e.v, c: m.p.curr === e.id && !m.frei ? 'cmp' : m.neu === e.id ? 'zug' : 'neu', von: { x: x + 50, y: y - 40 } }); wer.forEach((k, q) => items.push(txt('zeiger-' + k, x, y + 38 + q * 17, k, /head|tail/.test(k) ? 'ptr' : 'ptr2'))); }); items.push(txt('null', x0 + n * je, y, n ? 'NULL' : 'head = tail = NULL', 'klein')); return { W: w, H: 160, items }; },
+  modell(s, c, f) { const l = s.list || [], alt = c.alt || []; c.len = l.length; c.alt = l; const k = alt.findIndex(e => !l.some(q => q.id === e.id)), p = Object.fromEntries(s.ptrs.map(([n, id]) => [n, id])); return { ...stelle(c, f), weg: k >= 0 ? { k, v: alt[k].v } : null, l, p, neu: /angehängt|war leer/.test(f.cap) ? p.elem : 0, frei: f.art === 'ende' }; },
+  bild(m, W) { const n = m.l.length, je = Math.min(116, Math.max(84, (W - 60) / (n + 1))), w = Math.max(W, je * (n + 1) + 50), x0 = (w - je * (n + 1)) / 2 + je / 2, y = 74, items = []; m.l.forEach((e, i) => { const x = x0 + i * je, wer = Object.keys(m.p).filter(k => m.p[k] === e.id && !(m.frei && !/head|tail/.test(k)) && !/^(elem|h|first)$/.test(k)); items.push(line('l' + e.id, [x + 30, y], [x + je - 31, y], 'pfeil'), { k: 'box', id: 'e' + e.id, x, y, w: 58, h: 42, zf: 17, t: e.v, c: m.neu === e.id ? 'fertig' : m.p.curr === e.id && !m.frei ? 'cmp' : 'leise', von: { x: x + 50, y: y - 40 } }); wer.forEach((k, q) => items.push(txt('zeiger-' + k, x, y + 38 + q * 17, k, /head|tail/.test(k) ? 'ptr' : 'ptr2'))); }); if (m.weg) items.push({ k: 'box', id: 'weg' + m.nr, x: x0 + (m.weg.k - .5) * je + (m.weg.k ? 0 : je / 2), y: 22, w: 58, h: 36, zf: 17, t: m.weg.v, c: 'geht', von: { x: x0 + m.weg.k * je, y } }); items.push(txt('null', x0 + n * je, y, n ? 'NULL' : 'head = tail = NULL', 'klein')); return mitLeiste(m, W, { W: w, H: 160, items }); },
 };
 const hoehe = n => n ? 1 + Math.max(hoehe(n.l), hoehe(n.r)) : -1;
 function baum(m, W) {
   const N = []; let x = 0, t = 0; const go = (n, d, p) => { if (!n) return; go(n.l, d + 1, n); N.push({ n, x: x++, d, p }); t = Math.max(t, d); go(n.r, d + 1, n); }; go(m.root, 0, null); (m.lose || []).forEach(r => { x += .6; go(r, 0, null); });
-  const je = Math.min(86, Math.max(44, (W - 30) / Math.max(1, x))), w = Math.max(W, je * x + 30), x0 = (w - je * x) / 2 + je / 2, items = [], P = {}, da = new Set(); N.forEach(k => { P[k.n.id] = [x0 + k.x * je, 66 + k.d * 70]; });
-  N.forEach(k => { if (da.has(k.n.id)) return; da.add(k.n.id); const [a, b] = P[k.n.id]; if (k.p) items.push(line('l' + k.n.id, P[k.p.id], [a, b])); items.push({ k: 'node', id: 'k' + k.n.id, x: a, y: b, t: k.n.v, c: m.c[k.n.id] || (m.avl && Math.abs(hoehe(k.n.l) - hoehe(k.n.r)) > 1 ? 'schief' : ''), sub: m.avl ? 'h' + hoehe(k.n) : undefined, von: m.neu === k.n.id ? { x: a, y: b - 60 } : {} }); });
+  const rand = m.avl ? 92 : 30, je = Math.min(86, Math.max(m.avl ? 58 : 44, (W - rand) / Math.max(1, x))), w = Math.max(W, je * x + rand), x0 = (w - je * x) / 2 + je / 2, items = [], P = {}, da = new Set(); N.forEach(k => { P[k.n.id] = [x0 + k.x * je, 66 + k.d * 70]; });
+  N.forEach(k => { if (da.has(k.n.id)) return; da.add(k.n.id); const [a, b] = P[k.n.id]; if (k.p) { const [c, e] = P[k.p.id], q = 24 / Math.hypot(a - c, b - e); items.push(line('l' + k.n.id, [c, e], [a - (a - c) * q, b - (b - e) * q], 'pfeil')); } items.push({ k: 'node', id: 'k' + k.n.id, x: a, y: b, t: k.n.v, c: m.c[k.n.id] || (m.avl && Math.abs(hoehe(k.n.l) - hoehe(k.n.r)) > 1 ? 'schief' : 'leise'), sub: m.avl ? (je < 68 ? 'h=' : 'h = ') + hoehe(k.n) : undefined, links: k.p ? k.p.l === k.n : true, von: m.neu === k.n.id ? { x: a, y: b - 60 } : {} }); });
+  if (m.root && P[m.root.id]) { const [a, b] = P[m.root.id]; items.push(line('lroot', [a + 46, b - 33], [a + 19, b - 16], 'pfeil'), txt('root', a + 50, b - 36, 'root', 'ptr links')); }
   if (m.hand !== undefined && m.bei && P[m.bei]) items.push({ k: 'box', id: 'such' + m.lauf, x: P[m.bei][0], y: P[m.bei][1] - 42, w: 46, h: 26, r: 13, t: m.hand, c: 'hand' }); if (!N.length) items.push(txt('leer', W / 2, 90, 'Der Baum ist leer.', 'klein'));
-  return { W: w, H: Math.max(230, 66 + t * 70 + 40), items, fokus: m.bei && P[m.bei] ? P[m.bei][0] : 0 };
+  return mitLeiste(m, W, { W: w, H: Math.max(230, 66 + t * 70 + 40), items, fokus: m.bei && P[m.bei] ? P[m.bei][0] : 0 });
 }
 const astWort = s => (s.stack[0] || '').replace(/\(.*$/, '').replace('Insert', 'Einfügen').replace('Contains', 'Suchen');
 S.suchbaum = {
-  farben: [['hand', 'einzufügender oder gesuchter Wert'], ['cmp', 'Vergleich'], ['zug', 'neu eingehängt'], ['fertig', 'gefunden']], start: 'Der Baum ist leer. Kleinere und gleiche Werte kommen nach links, größere nach rechts.', ende: () => 'Fertig.', phase: s => { const m = /o=(-?\d+)/.exec(s.stack[0] || ''); return m ? `${astWort(s)}: ${m[1]}` : ''; },
+  vor: aufrufe, farben: [['hand', 'einzufügender oder gesuchter Wert'], ['cmp', 'Vergleich'], ['fertig', 'neu eingehängt oder gefunden']], start: 'Der Baum ist leer. Kleinere und gleiche Werte kommen nach links, größere nach rechts.', ende: () => 'Fertig.', phase: s => { const m = /o=(-?\d+)/.exec(s.stack[0] || ''); return m ? `${astWort(s)}: ${m[1]}` : ''; },
   cap: (s, t) => /^(Der Baum ist nicht leer|Links ist frei|Rechts ist frei|Links geht|Rechts geht|Der Baum ist leer)/.test(t) ? '' : t.replace(/: nach links\.$/, ', also nach links.').replace(/: nach rechts\.$/, ', also nach rechts.'), still: s => /(left|right|root)=elem$/.test(s.src.replace(/;$/, '')), capStill: s => /root=/.test(s.src) ? `Der Baum ist leer: ${/o=(-?\d+)/.exec(s.stack[0])[1]} wird die Wurzel.` : `${/left=/.test(s.src) ? 'Links' : 'Rechts'} ist frei: ${/o=(-?\d+)/.exec(s.stack[0])[1]} wird eingehängt.`,
-  modell(s, c, f) { const p = Object.fromEntries(s.ptrs.map(([n, id]) => [n, id])), m = { root: s.tree && s.tree.root, c: {}, lauf: 0 }; if (f.art !== 'mitte') return m; const o = /o=(-?\d+)/.exec(s.stack[0] || ''), bei = p.currRoot || p.curr; const neu = /wird eingehängt|die Wurzel/.test(f.cap); if (neu) { m.neu = p.elem; m.c[p.elem] = 'zug'; } else if (bei) { m.bei = bei; m.c[bei] = /^Gefunden/.test(f.note) ? 'fertig' : 'cmp'; if (o) m.hand = o[1]; } return m; }, bild: baum,
+  modell(s, c, f) { const p = Object.fromEntries(s.ptrs.map(([n, id]) => [n, id])), m = { ...stelle(c, f), root: s.tree && s.tree.root, c: {}, lauf: 0 }; if (f.art !== 'mitte') return m; const o = /o=(-?\d+)/.exec(s.stack[0] || ''), bei = p.currRoot || p.curr; const neu = /wird eingehängt|die Wurzel/.test(f.cap); if (neu) { m.neu = p.elem; m.c[p.elem] = 'fertig'; } else if (bei) { m.bei = bei; m.c[bei] = /^Gefunden/.test(f.note) ? 'fertig' : 'cmp'; if (o) m.hand = o[1]; } return m; }, bild: baum,
 };
 S['avl-baum'] = {
-  farben: [['hand', 'einzufügender Wert'], ['cmp', 'Vergleich'], ['schief', 'Höhenunterschied 2'], ['zug', 'neu oder rotiert']], start: 'Wie im Suchbaum, aber nach jedem Einfügen wird geprüft, ob ein Knoten schief steht. h ist die Höhe.', ende: () => 'Fertig: Der Baum ist überall im Gleichgewicht.', phase: s => { const m = /o=(-?\d+)/.exec(s.stack[0] || ''); return m ? `Einfügen: ${m[1]}` : ''; },
+  vor: aufrufe, farben: [['hand', 'einzufügender Wert'], ['cmp', 'Vergleich'], ['fertig', 'neu eingehängt'], ['schief', 'Höhenunterschied 2'], ['zug', 'rückt bei der Rotation nach oben']], start: 'Wie im Suchbaum, aber nach jedem Einfügen wird geprüft, ob ein Knoten schief steht. h ist die Höhe.', ende: () => 'Fertig: Der Baum ist überall im Gleichgewicht.', phase: s => { const m = /o=(-?\d+)/.exec(s.stack[0] || ''); return m ? `Einfügen: ${m[1]}` : ''; },
   cap(s, t, c) {
     if (/^Knoten .* also rotieren/.test(t)) return t.replace(': ', ' steht schief: '); if (/^Der (innere|äußere) Teilbaum/.test(t)) return t; if (/: nach (links|rechts)\.$/.test(t)) return t.replace(/: nach /, ', also nach ');
     if (/^Der mittlere Teilbaum/.test(t)) return `${fn(s) === 'RotateLeft' ? 'Linksrotation' : 'Rechtsrotation'}: ${(/→ (-?\d+)/.exec(roh(s, 'b') || '') || [])[1]} rückt nach oben.`; return '';
   },
   still: s => /^elem(->|\.)right=(NULL|null)/.test(s.src), capStill: s => `Freie Stelle gefunden: ${V(s, 'o')} wird eingehängt.`,
   modell(s, c, f) {
-    const p = Object.fromEntries(s.ptrs.map(([n, id]) => [n, id])), m = { root: s.tree && s.tree.root, lose: s.lose, c: {}, avl: 1, lauf: 0 }; if (f.art !== 'mitte') return m;
-    if (/eingehängt/.test(f.cap)) { m.neu = p.elem; m.c[p.elem] = 'zug'; } else if (/rotation: /.test(f.cap)) { m.c[p.b] = 'zug'; } else if (/also nach/.test(f.cap)) { m.bei = p.elem; m.c[p.elem] = 'cmp'; m.hand = String(V(s, 'o')); } return m;
+    const p = Object.fromEntries(s.ptrs.map(([n, id]) => [n, id])), m = { ...stelle(c, f), root: s.tree && s.tree.root, lose: s.lose, c: {}, avl: 1, lauf: 0 }; if (f.art !== 'mitte') return m;
+    if (/eingehängt/.test(f.cap)) { m.neu = p.elem; m.c[p.elem] = 'fertig'; } else if (/rotation: /.test(f.cap)) { m.c[p.b] = 'zug'; } else if (/also nach/.test(f.cap)) { m.bei = p.elem; m.c[p.elem] = 'cmp'; m.hand = String(V(s, 'o')); } return m;
   }, bild: baum,
 };
 
@@ -422,15 +453,19 @@ const suche = o => ({
     const T = F(s, 'Text') || c.T || [], M = F(s, 'Muster') || c.M || []; c.T = T; c.M = M; c.t = c.t || new Set(); const i = V(s, 'i'), j = V(s, 'j'), m = { T, M, lauf: f.art === 'mitte' ? ganz({ i, j }) : {}, ok: new Set(), t: null, sh: F(s, 'shift') };
     if (f.art === 'mitte') {
       const tr = /Treffer Nummer|Das ganze Muster/.test(f.note); let off = o.off(i, j); if (tr) { off = o.treffer(i, c.off); if (!c.t.has(off)) c.t.add(off); c.treffer = c.t.size; m.voll = 1; }
-      else if (Number.isInteger(j)) { if (off !== c.off || s.res === undefined) c.gut = new Set(); if (s.kind === 'cond') { const passt = /passt[.,]/.test(f.note) && !/passt nicht/.test(f.note); if (passt) c.gut.add(j); else m.falsch = j; } m.ok = new Set(c.gut); m.j = j; } if (Number.isInteger(off)) c.off = off;
-    } m.off = c.off || 0; m.t = new Set(c.t); m.ende = f.art === 'ende'; return m;
+      else if (Number.isInteger(j)) { if (off !== c.off || s.res === undefined) c.gut = new Set(); if (s.kind === 'cond') { const passt = /passt[.,]/.test(f.note) && !/passt nicht/.test(f.note); if (passt) c.gut.add(j); else m.falsch = j; } m.ok = new Set(c.gut); m.j = j; } if (Number.isInteger(off)) { if (c.jetzt && c.jetzt.off !== off) { (c.alt = c.alt || []).push(c.jetzt); c.jetzt = null; } c.off = off; if (m.voll || Number.isInteger(m.falsch) || m.ok.size) c.jetzt = { off, gut: m.voll ? M.map((_, k) => k) : [...m.ok], falsch: m.falsch }; }
+    } m.off = c.off || 0; m.t = new Set(c.t); m.alt = [...(c.alt || []), ...(f.art === 'ende' && c.jetzt ? [c.jetzt] : [])]; m.ende = f.art === 'ende'; return m;
   },
   bild(m, W) {
     const n = m.T.length, z = Math.max(24, Math.min(40, (W - 10) / n)), w = Math.max(W, n * z + 10), x0 = (w - n * z) / 2 + z / 2, items = [], u = c => c === ' ' ? '␣' : c, tr = i => [...m.t].some(q => i >= q && i < q + m.M.length);
-    m.T.forEach((c, i) => { const j = i - m.off; items.push({ k: 'box', id: 'T' + i, x: x0 + i * z, y: 40, w: z - 2, h: 38, r: 4, t: u(c), c: !m.ende && m.falsch === j ? 'schief' : !m.ende && m.ok.has(j) ? 'fertig' : tr(i) ? 'cmp' : '' }, txt('i' + i, x0 + i * z, 12, i % 5 ? '' : i, 'idx')); });
+    m.T.forEach((c, i) => { const j = i - m.off; items.push({ k: 'box', id: 'T' + i, x: x0 + i * z, y: 40, w: z - 2, h: 38, r: 4, t: u(c), c: !m.ende && m.falsch === j ? 'schief' : !m.ende && m.ok.has(j) ? 'fertig' : tr(i) ? 'cmp' : 'leise' }, txt('i' + i, x0 + i * z, 12, i % 5 ? '' : i, 'idx')); });
     if (!m.ende) m.M.forEach((c, j) => items.push({ k: 'box', id: 'M' + j, x: x0 + (m.off + j) * z, y: 96, w: z - 2, h: 38, r: 4, t: u(c), c: m.voll ? 'cmp' : m.falsch === j ? 'schief' : m.ok.has(j) ? 'fertig' : 'hell' }));
     if (LAUF.an) items.push(...zeiger(ganz({ i: m.lauf.i }), i => i >= 0 && i < n ? x0 + i * z : null, 68), ...zeiger(ganz({ j: m.lauf.j }), j => j >= 0 && j < m.M.length && m.off + j < n ? x0 + (m.off + j) * z : null, 124));
-    let H = 136; if (m.sh) { const nm = k => k === 26 ? '␣' : k === 27 ? ',' : String.fromCharCode(65 + k), e = m.sh.map((v, k) => [nm(k), v]).filter(q => q[1] !== '?' && +q[1] !== m.M.length); const mitte = Math.min(w - W / 2, Math.max(W / 2, x0 + (m.off + m.M.length / 2) * z)), je = W < 520 ? 4 : 12, T = [...e.map(q => q.join(' = ')), `sonst = ${m.M.length}`]; T[0] = 'shift: ' + T[0]; for (let q = 0; q < T.length; q += je) items.push(txt('sh' + q, mitte, 150 + q / je * 20, T.slice(q, q + je).join(',  '), 'klein')); H = 168 + Math.floor((T.length - 1) / je) * 20; } return { W: w, H, items, fokus: x0 + (m.off + m.M.length / 2) * z };
+    let H = 136; if (m.sh) { const nm = k => k === 26 ? '␣' : k === 27 ? ',' : String.fromCharCode(65 + k), e = m.sh.map((v, k) => [nm(k), v]).filter(q => q[1] !== '?' && +q[1] !== m.M.length); const mitte = Math.min(w - W / 2, Math.max(W / 2, x0 + (m.off + m.M.length / 2) * z)), T = [...e, ['sonst', m.M.length]], sb = 46, je = Math.max(1, Math.min(T.length, Math.floor((W - 10) / sb))), dran = Number.isInteger(m.falsch) ? u(m.T[m.off + m.falsch]) : null, bei = dran === null ? -1 : e.findIndex(q => q[0] === dran), an = dran === null ? -1 : bei < 0 ? T.length - 1 : bei; items.push(txt('sht', mitte, 156, 'shift-Tabelle', 'klein')); T.forEach((q, k) => { const x = mitte + (k % je - (Math.min(je, T.length) - 1) / 2) * sb, y = 180 + Math.floor(k / je) * 62; items.push(txt('shz' + k, x, y, q[0], k === an ? 'ptr' : 'idx'), { k: 'box', id: 'sh' + k, x, y: y + 26, w: sb - 8, h: 30, r: 6, t: q[1], c: k === an ? 'cmp' : 'leise' }); }); H = 236 + Math.floor((T.length - 1) / je) * 62; }
+    /* Treppe wie auf den Folien: jeder frühere Versuch eine Zeile, der älteste oben; unterstrichen = verglichen, grün = hat gepasst */
+    const zeig = m.alt.slice(-5), nr0 = m.alt.length - zeig.length; if (zeig.length) items.push(txt('alt', Math.min(w - W / 2, Math.max(W / 2, x0 + (m.off + m.M.length / 2) * z)), H + 14, nr0 ? `Die letzten 5 von ${m.alt.length} Versuchen` : 'Bisherige Versuche', 'klein'));
+    zeig.forEach((v, r) => m.M.forEach((c, j) => items.push(txt(`alt${nr0 + r}-${j}`, x0 + (v.off + j) * z, H + 38 + r * 20, u(c), 'versuch' + (v.gut.includes(j) ? ' passt' : v.falsch === j ? ' daneben' : '')))));
+    H += 38 + 5 * 20; return { W: w, H, items, fokus: x0 + (m.off + m.M.length / 2) * z };
   },
 });
 S['naive-suche'] = suche({ start: 'Das Muster wird an jede Position gelegt und von links nach rechts verglichen.', off: i => i, treffer: i => i, cap: (s, t) => /^Kein Treffer/.test(t) ? '' : /^Alle Zeichen/.test(t) ? `Alle Zeichen passen: Treffer an Position ${V(s, 'i')}.` : t });
@@ -475,7 +510,7 @@ function rahmenGanz(A, steps, o) {
   if (A.graph || A.view === 'graph') { fr = steps.map((s, i) => ({ i, cap: o.fein ? o.satz(s) : s.note, html: !!o.fein })).filter(f => o.fein || f.cap); return fr.length ? fr : steps.map((s, i) => ({ i, cap: o.satz(s), html: true })); }
   if (o.fein || o.own) {
     let vor = ''; steps.forEach((s, i) => { const z = JSON.stringify([s.arrays.map(a => a.rows || a.a), s.out, s.tree, s.list]), neu = z !== vor, vgl = s.kind === 'cond' && s.acc.length > 0; vor = z; if (o.fein || !i || neu || vgl || i === steps.length - 1) { const a = s.arrays.find(x => !x.char && !x.rows), w = [...new Set((vgl ? s.acc : s.wr).map(q => a && q[0] === a.id ? a.a[q[1]] : s.arrays.filter(x => x.rows).flatMap(x => x.rid.includes(q[0]) ? [x.rows[x.rid.indexOf(q[0])][q[1]]] : [])[0]).filter(x => x !== undefined))]; fr.push({ i, art: 'mitte', note: '', cap: o.fein ? o.satz(s) : vgl ? `Vergleich mit ${w.join(' und ') || 'einem Zeichen'}: ${s.res ? 'wahr' : 'falsch'}.` : i === steps.length - 1 ? (o.fehler ? 'Hier bricht dein Code ab.' : 'Dein Code ist durchgelaufen.' + amSchluss()) : w.length ? `Geschrieben: ${w.join(', ')}.` : 'Weiter.', html: !!o.fein }); } });
-    const d = {}; fr.forEach(f => { const s = steps[f.i]; if (heap && !o.own || cfg && cfg.fein && !o.own || struktur && !(id === 'boyer-moore' || id === 'naive-suche')) { const g = { ...f, cap: '', note: '', art: heap || cfg.fein ? 'fein' : f.art }; const m = cfg.modell(s, Object.assign(d, { eingabe: o.eingabe }), g); const mm = JSON.parse(JSON.stringify(m)); f.bild = W => cfg.bild(mm, W); f.vars = s.vars; } else { const m = allgemein(s, d, o.own ? null : A, gl), R = m.R[0]; f.bild = heap && R ? W => heapBild({ a: R.a, z: R.z, c: R.c, tok: R.tok, end: s.hp ? s.hp.end : R.a.length - 1, zeig: k => !s.hp || k <= s.hp.end || k === s.hp.weg }, W) : W => allgemeinBild(m, W); f.vars = m.vars; } }); return fr;
+    const d = struktur && cfg.vor ? { vor: cfg.vor(steps) } : {}; fr.forEach(f => { const s = steps[f.i]; if (heap && !o.own || cfg && cfg.fein && !o.own || struktur && !(id === 'boyer-moore' || id === 'naive-suche')) { const g = { ...f, cap: '', note: '', art: heap || cfg.fein ? 'fein' : f.art }; const m = cfg.modell(s, Object.assign(d, { eingabe: o.eingabe }), g); const mm = JSON.parse(JSON.stringify(m)); f.bild = W => cfg.bild(mm, W); f.vars = s.vars; } else { const m = allgemein(s, d, o.own ? null : A, gl), R = m.R[0]; f.bild = heap && R ? W => heapBild({ a: R.a, z: R.z, c: R.c, tok: R.tok, end: s.hp ? s.hp.end : R.a.length - 1, zeig: k => !s.hp || k <= s.hp.end || k === s.hp.weg }, W) : W => allgemeinBild(m, W); f.vars = m.vars; } }); return fr;
   }
   const doppelt = A.stabil === null ? undefined : Object.keys(gl)[0];
   if (cfg.vor) c.vor = cfg.vor(steps); fr.push({ i: 0, cap: cfg.start + (doppelt === undefined ? '' : ` Die ${o.eingabe.a[doppelt]} kommt mehrfach vor: ${o.eingabe.a[doppelt]}a stand am Anfang weiter links als ${o.eingabe.a[doppelt]}b.`), art: 'start', note: '' });
@@ -486,5 +521,5 @@ function rahmenGanz(A, steps, o) {
 }
 /* Verfahren, bei denen der Schalter etwas ändert */
 const MIT_LAUF = new Set(['insertion-sort', 'bubble-sort', 'selection-sort', 'quicksort', 'merge-sort', 'heap-sort', 'count-sort', 'map-sort', 'naive-suche', 'boyer-moore']);
-root.Szenen = { LAUF, mitLauf: A => MIT_LAUF.has(A.von || A.id), Buehne, rahmen, farben: A => (konf(A) || {}).farben || [], S, werkzeug: { V, F, bis, txt, line, buchstaben } };
+root.Szenen = { LAUF, mitLauf: A => MIT_LAUF.has(A.von || A.id), Buehne, rahmen, farben: A => (konf(A) || {}).farben || [], S, werkzeug: { mitLeiste, V, F, bis, txt, line, buchstaben } };
 })(typeof window === 'undefined' ? globalThis : window);

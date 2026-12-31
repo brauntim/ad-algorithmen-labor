@@ -6,7 +6,7 @@ Zum Ausprobieren: https://brauntim.github.io/ad-algorithmen-labor/
 
 ## Was die Seite kann
 
-- **Ansehen:** Der Ablauf läuft als Animation durch, auf Wunsch Zeile für Zeile mit Code, Erklärung und Aufrufkette. Bei der maximalen Teilsumme zeigt jede der vier Fassungen ihre eigene Grafik, dazu kommt die Suche nach dem besten Rechteck in einer Matrix.
+- **Ansehen:** Der Ablauf läuft als Animation durch, ganz ohne Code. „Zeile für Zeile“ zeigt den Code daneben, mit Erklärung und Aufrufkette. Die Bilder zeigen immer, was gerade wirklich im Feld steht, und folgen der Zeichenweise der Folien. Bei der maximalen Teilsumme zeigt jede der vier Fassungen ihre eigene Grafik, dazu kommt die Suche nach dem besten Rechteck in einer Matrix.
 - **Laufvariablen:** Bei den Sortierverfahren und der Textsuche zeigen Pfeile, wo `i`, `j` und die anderen gerade stehen. Ein Knopf schaltet sie an und aus.
 - **Lücken:** Wichtige Stellen im Code selbst ausfüllen, mit einem Hinweis zu jeder Lücke.
 - **Selbst coden:** Code im Browser schreiben und gegen Tests laufen lassen, mit Hinweisen in vier Stufen.

@@ -71,7 +71,7 @@ function load(code) {
   bilder(r0);
 }
 /* Zwei Ansichten: „ablauf“ zeigt nur die wichtigen Bilder, „zeilen“ jede Zeile neben dem Code */
-const setz = () => store.einstellung || {}, ansicht = () => setz().ansicht === 'zeilen' ? 'zeilen' : 'ablauf';
+const setz = () => store.einstellung || {}, ansicht = () => mode !== 's' || setz().ansicht === 'zeilen' ? 'zeilen' : 'ablauf';      // „Ablauf“ gibt es nur ohne Code, neben Lücken und Editor läuft „Zeile für Zeile“
 const TEMPO = [.5, 1, 2, 4, 8], tempo = () => TEMPO.includes(setz().tempo) ? setz().tempo : 1;
 const merke = (k, v) => { st('einstellung')[k] = v; save('einstellung'); };
 let buehne = null;
@@ -81,10 +81,10 @@ function bilder(r) {
   if (!fein && !own && A.id === 'avl-baum' && A.lang === 'java') { v = B; const q = Cpp.run(B.full + '\n' + B.driver(inputs()), { lang: 'cpp', quiet: B.quiet, notes: B.notes, watch: 1, trace: true, hide: B.codeLines + 1 }); st1 = q.steps; kurz = q.gekuerzt; }
   sicht = st1; fr = Szenen.rahmen(v, st1, { own, fein, gekuerzt: !A.graph && kurz, fehler: !!runErr, res, eingabe: inputs(), satz: s => satz(s, st1) }); fr.v = v; fr.fremd = st1 !== steps;
   if (buehne) buehne.leer(); idx = 0; $('pos').max = Math.max(0, fr.length - 1);
-  const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [['node hell', 'Knoten'], ['zug', 'Kante wird geprüft'], ['hell', 'gehört zum Baum']] : A.id === 'bellman-ford' ? [['zug', 'Kante wird geprüft'], ['hell', 'Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran']]) : f;
+  const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [...(A.id === 'prim' ? [['schwarz', 'schwarz: schon im Baum']] : []), ['zug', 'Kante wird geprüft'], ['punkt', 'gestrichelt: gehört zum Baum']] : A.id === 'bellman-ford' ? [['hell', 'weiß: noch ∞'], ['grau', 'grau: schon erreicht'], ['zug', 'Kante wird geprüft'], ['dick', 'dick: Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran'], A.id === 'dijkstra' ? ['dick', 'dick: Weg über den Vorgänger'] : ['punkt', 'gestrichelt: Weg der Suche']]) : f;
   const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe', 'matrizen'].includes(A.view) && !own);
-  $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && (A.von || A.id) === 'quicksort' ? [['fertig', 'steht endgültig']] : []), ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
-  document.body.classList.toggle('breit', mode === 's' && !fein); laufZeigen(); draw();
+  const gz = !B.graph ? [] : /^(bfs|dfs|topo)$/.test(A.id) ? [['fertig', 'gerade dazugekommen'], ['geht', 'gerade weggenommen']] : A.id === 'kruskal' ? [['fertig', 'Kante genommen'], ['schief', 'verworfen: gäbe einen Kreis']] : [['fertig', 'gerade geändert']]; $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && (A.von || A.id) === 'quicksort' ? [['fertig', 'steht endgültig']] : []), ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : [...(A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g), ...gz]).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
+  document.body.classList.toggle('breit', mode === 's' && !fein); laufZeigen(); knoepfe(); draw();
 }
 /* ---------- Bühne ---------- */
 const V = (s, n) => { const v = s.vars.filter(x => x.n === n); return v.length ? v[v.length > 1 ? v.findIndex(x => !x.member) : 0].v : undefined; };
@@ -104,7 +104,7 @@ function treeSvg(root, hot) {
   const N = [], E = []; let x = 0, dmax = 0;
   const go = (n, d) => { if (!n) return null; const l = go(n.l, d + 1), me = { n, x: x++, d }; dmax = Math.max(dmax, d); const r = go(n.r, d + 1); N.push(me); [l, r].forEach(k => k && E.push([me, k])); return me; };
   go(root, 0); const w = Math.max(x * 52 + 60, 240), X = k => 24 + (k.x + .5) * (w - 60) / x, Y = k => 26 + k.d * 58;
-  return `<svg viewBox="0 0 ${w} ${dmax * 58 + 56}" style="max-width:${Math.min(620, w * 1.25)}px" role="img" aria-label="Baum">${E.map(([a, b]) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="#7fb0ff" stroke-width="2"/>`).join('')}${N.map(k => { const h = hot.has(k.n.id); return `<circle cx="${X(k)}" cy="${Y(k)}" r="20" fill="${h ? '#ff5c8a' : '#0b3d91'}" stroke="${h ? '#ff5c8a' : '#7fb0ff'}" stroke-width="2"/><text x="${X(k)}" y="${Y(k)}" ${h ? 'style="fill:#2a0010"' : ''}>${esc(k.n.v)}</text>${k.n.h !== undefined ? `<text x="${X(k) + 25}" y="${Y(k) - 16}" style="font-size:13px;fill:#a9c0ee">h${k.n.h}</text>` : ''}`; }).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${dmax * 58 + 56}" style="max-width:${Math.min(620, w * 1.25)}px" role="img" aria-label="Baum">${E.map(([a, b]) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="#7fb0ff" stroke-width="2"/>`).join('')}${N.map(k => { const h = hot.has(k.n.id); return `<circle cx="${X(k)}" cy="${Y(k)}" r="20" fill="${h ? '#ff5c8a' : '#0b3d91'}" stroke="${h ? '#ff5c8a' : '#7fb0ff'}" stroke-width="2"/><text x="${X(k)}" y="${Y(k)}" ${h ? 'style="fill:#2a0010"' : ''}>${esc(k.n.v)}</text>${k.n.k !== undefined ? `<text x="${X(k) + 24}" y="${Y(k) - 16}" style="text-anchor:start;fill:#ffe48a;paint-order:stroke;stroke:var(--s2);stroke-width:4px">${esc(k.n.k)}</text>` : ''}${k.n.h !== undefined ? `<text x="${X(k) + 25}" y="${Y(k) - 16}" style="font-size:13px;fill:#a9c0ee">h${k.n.h}</text>` : ''}`; }).join('')}</svg>`;
 }
 const heapTree = (a, hot) => { const f = i => i < a.length ? { id: i, v: a[i], l: f(2 * i + 1), r: f(2 * i + 2) } : null; return treeSvg(f(0), hot); };
 function hanoi(s) {
@@ -131,20 +131,56 @@ function graphBild(s, g) {
     let [x1, y1] = P[u], [x2, y2] = P[v]; const L = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / L, dy = (y2 - y1) / L, two = g.dir && has.has(v + '>' + u) ? 8 : 0;
     x1 += dx * 22 - dy * two; y1 += dy * 22 + dx * two; x2 -= dx * 23 + dy * two; y2 -= dy * 23 - dx * two;
     const k = g.dir ? u + '>' + v : (u < v ? u + '-' + v : v + '-' + u), act = s.e && ((s.e[0] === u && s.e[1] === v) || (!g.dir && s.e[0] === v && s.e[1] === u)), t = s.tree.includes(k), no = s.no && s.no.includes(k);
+    const punkt = t && /^(bfs|dfs|topo|kruskal|prim)$/.test(A.id);      // wie auf den Folien V19 und V20: Baumkanten gestrichelt, V21: dick
     const c = act ? '#ff5c8a' : t ? '#fff' : no ? '#6a93de' : '#7fb0ff', q = stelle || .42, lx = x1 + (x2 - x1) * q - dy * (two ? 13 : 12), ly = y1 + (y2 - y1) * q + dx * (two ? 13 : 12);
-    return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${act || t ? 5 : 2}" ${no ? 'stroke-dasharray="3 6"' : ''} fill="none"/>${g.dir ? `<path d="M${x2 - dx * 12 - dy * 6} ${y2 - dy * 12 + dx * 6}L${x2} ${y2}L${x2 - dx * 12 + dy * 6} ${y2 - dy * 12 - dx * 6}" fill="none" stroke="${c}" stroke-width="3"/>` : ''}${wt !== undefined ? `<text x="${lx}" y="${ly}" style="fill:${act ? '#ffb3c8' : '#cfe0ff'}">${wt}</text>` : ''}`;
+    return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${act || t ? 5 : 2}" ${punkt ? 'stroke-dasharray="5 6"' : no ? 'opacity=".45"' : ''} fill="none"/>${g.dir ? `<path d="M${x2 - dx * 12 - dy * 6} ${y2 - dy * 12 + dx * 6}L${x2} ${y2}L${x2 - dx * 12 + dy * 6} ${y2 - dy * 12 - dx * 6}" fill="none" stroke="${c}" stroke-width="3"/>` : ''}${wt !== undefined ? `<text x="${lx}" y="${ly}" style="fill:${act ? '#ffb3c8' : '#cfe0ff'}">${wt}</text>` : ''}`;
   }).join('');
-  const nodes = P.map(([x, y], i) => { const c = s.col[i], f = s.cur === i ? '#ff5c8a' : ['#fff', '#aeb9cf', '#05070d'][c], ink = s.cur === i ? '#2a0010' : c === 2 ? '#fff' : '#0a1c40'; const up = g.pos[i][1] < my / 2 || (g.pos[i][1] === my / 2 && my > 0); return `<circle cx="${x}" cy="${y}" r="21" fill="${f}" stroke="${c === 2 ? '#7fb0ff' : '#fff'}" stroke-width="2"/><text x="${x}" y="${y}" style="fill:${ink};font-size:${String(s.lab[i]).length > 4 ? 12 : 14}px">${esc(s.lab[i])}</text>${s.own ? '' : `<text x="${x}" y="${y + (up ? -33 : 33)}" style="fill:#cfe0ff">${g.s && !i ? 's = v0' : 'v' + i}</text>`}`; }).join('');
+  const nodes = P.map(([x, y], i) => { const c = A.id === 'bellman-ford' ? +!/^(∞|)$/.test(String(s.lab[i])) : s.col[i], f = s.cur === i ? '#ff5c8a' : ['#fff', '#aeb9cf', '#05070d'][c], ink = s.cur === i ? '#2a0010' : c === 2 ? '#fff' : '#0a1c40'; const up = g.pos[i][1] < my / 2 || (g.pos[i][1] === my / 2 && my > 0); return `<circle cx="${x}" cy="${y}" r="21" fill="${f}" stroke="${c === 2 ? '#7fb0ff' : '#fff'}" stroke-width="2"/><text x="${x}" y="${y}" style="fill:${ink};font-size:${String(s.lab[i]).length > 4 ? 12 : 14}px">${esc(s.lab[i])}</text>${s.own ? '' : `<text x="${x}" y="${y + (up ? -33 : 33)}" style="fill:#cfe0ff">${g.s && !i ? 's = v0' : 'v' + i}</text>`}`; }).join('');
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Graph">${lines}${nodes}</svg>`;
 }
-function graphSvg(s) {
-  let x = `<div class="gw">${graphBild(s, A.g)}`;
-  if (s.parent) x += `<div><div class="lab">Verweis nach oben (Wurzeln zeigen auf sich selbst)</div><div class="cells">${s.parent.map((p, i) => `<div class="${p === i ? 'good' : ''}"><span>${p}</span><small>${i}</small></div>`).join('')}</div></div>`;
-  if (s.heap && s.heap.length) x += `<div><div class="lab">Min-Heap H: Knoten und Schlüssel</div>${heapTree(s.heap.map(q => q.join(':')), new Set())}</div>`;
-  return x + `</div><div class="vars">${s.rows.filter(r => !(r[0] === 'H' && s.heap.length)).map(([k, v]) => `<span>${esc(k)}: ${esc(v)}</span>`).join('')}</div>`;
+/* Neben dem Graphen: Schlange, Stapel, Liste, Kantenliste und Tabelle im selben Stil wie die Lektionen Stapel und Schlange.
+   Grün: gerade dazugekommen oder geändert (Vergleich mit dem Schritt davor), gestrichelt: gerade weggenommen */
+const kz = (t, c = '') => `<span class="kz ${c}">${t}</span>`, wid = (titel, x, c = '') => `<div class="wid ${c}"><div class="lab">${titel}</div>${x}</div>`;
+const knotenIn = (s, name) => { const r = s && (s.rows || []).find(q => q[0] === name); return r ? (String(r[1]).match(/v\d+/g) || []) : null; };
+const aufStapel = s => s && s.lab ? s.lab.map((t, i) => [parseInt(t), i, /^\d+\/$/.test(t)]).filter(q => q[2]).sort((x, y) => x[0] - y[0]).map(q => 'v' + q[1]) : null;
+function folge(jetzt, vor, leer, c = '', stil = '') {
+  const V = vor || jetzt, neu = v => !V.includes(v), weg = V.filter(v => !jetzt.includes(v)); const W = weg.map(v => kz(v, 'weg')).join(''), J = jetzt.map(v => kz(v, neu(v) ? 'neu' : '')).join(''); return `<div class="kzr ${c}"${stil}>${c === 'hoch' ? J + W : W + J}${jetzt.length || weg.length ? '' : `<span class="nix">${leer}</span>`}</div>`;
+}
+function kantenliste(s) {
+  const g = A.g, k = (u, v) => g.dir ? u + '>' + v : u < v ? u + '-' + v : v + '-' + u, akt = s.e && k(...s.e), mst = A.id === 'kruskal';
+  return `<div class="kzr klein2">${g.E.map(([u, v, w]) => { const x = k(u, v), a = x === akt, ja = mst && s.tree.includes(x), nein = mst && s.no && s.no.includes(x); return kz(`${u}${g.dir ? '→' : '–'}${v}<small>${String(w).replace('-', '−')}</small>`, a ? (mst ? ja ? 'neu' : 'rot' : 'jetzt') : ja ? 'drin' : nein ? 'raus' : ''); }).join('')}</div>`;
+}
+function wegTabelle(s, p) {
+  const r = x => { const q = x && (x.rows || []).find(z => z[0] === 'pred'); return q ? String(q[1]).split(', ').map(z => /^\d+$/.test(z) ? 'v' + z : '–') : null; }, n = A.g.n, d = s.tab || s.lab, d0 = p && (p.tab || p.lab), v = r(s) || Array(n).fill('–'), v0 = r(p), ziel = s.e ? s.e[1] : -1, fest = A.id !== 'bellman-ford';
+  const zelle = (x, alt, i) => `<td class="${alt && alt[i] !== x[i] ? 'neu' : i === ziel ? 'jetzt' : fest && s.col[i] === 2 ? 'fest' : ''}">${esc(x[i] || '–')}</td>`, K = Array.from({ length: n }, (_, i) => i);
+  return `<div class="tabw"><table class="wegt"><tr><th></th>${K.map(i => `<th class="${s.cur === i ? 'cur' : ''}">v${i}</th>`).join('')}</tr><tr><th>${A.id === 'prim' ? 'key' : 'dist'}</th>${K.map(i => zelle(d, d0, i)).join('')}</tr><tr><th>pred</th>${K.map(i => zelle(v, v0, i)).join('')}</tr></table></div>`;
+}
+/* größte Tiefe im ganzen Ablauf: Platz dafür von Anfang an, damit die Bühne beim Durchlaufen nicht springt */
+const tiefe = () => fr.tiefste || (fr.tiefste = Math.max(2, ...(fr.v.graph ? sicht : sicht.map(graphDaten)).map(q => aufStapel(q).length)));
+const heapMitWert = H => { const f = i => i < H.length ? { id: i, v: H[i][0], k: H[i][1], l: f(2 * i + 1), r: f(2 * i + 2) } : null; return treeSvg(f(0), new Set()); };
+/* Union-Find wie auf den Folien V20 S. 13 bis 21: jeder Knoten zeigt auf seinen Vorgänger, Wurzeln auf sich selbst */
+function mengenBild(par, alt) {
+  const je = 46, y = 92, X = i => 26 + i * je, r = 15;
+  return `<svg viewBox="0 0 ${par.length * je + 6} 116" style="max-width:${par.length * je + 6}px" role="img" aria-label="${par.map((q, i) => q === i ? `${i} ist Wurzel` : `${i} zeigt auf ${q}`).join(', ')}">${par.map((q, i) => {
+    if (q < 0) return ''; const neu = alt && alt[i] !== q, f = neu ? '#5fdc9b' : '#7fb0ff', d = Math.abs(q - i), v = Math.sign(q - i), x = X(i), z = X(q), h = q === i ? 0 : Math.min(76, 22 + d * 9);
+    return `<path d="${q === i ? `M${x - 6} ${y - r + 1}C${x - 17} ${y - r - 24} ${x + 17} ${y - r - 24} ${x + 6} ${y - r - 1}` : `M${x + v * 5} ${y - r + 1}C${x + v * 10} ${y - r - h} ${z - v * 16} ${y - r - h} ${z - v * 9} ${y - r + 1}`}" fill="none" stroke="${f}" stroke-width="${neu ? 3 : 2}" marker-end="url(#mz${neu ? 'n' : ''})"/>`;
+  }).join('')}${par.map((q, i) => `<circle cx="${X(i)}" cy="${y}" r="${r}" fill="${q === i ? '#0b3d91' : '#0a2f77'}" stroke="${q === i ? '#5fdc9b' : '#7fb0ff'}" stroke-width="2"/><text x="${X(i)}" y="${y}" style="font-size:14px">${i}</text>`).join('')}<defs>${[['mz', '#7fb0ff'], ['mzn', '#5fdc9b']].map(([n, f]) => `<marker id="${n}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="${f}"/></marker>`).join('')}</defs></svg>`;
+}
+function graphSvg(s, p) {
+  const id = A.id, W = [], R = [...s.rows], nimm = n => { const i = R.findIndex(r => r[0] === n); return i >= 0 ? R.splice(i, 1)[0] : null; };
+  if (id === 'kruskal' || id === 'bellman-ford') W.push(wid(id === 'kruskal' ? 'Kanten, nach Gewicht sortiert' : 'Kanten in fester Reihenfolge, jede Runde alle', kantenliste(s)));
+  if (nimm('Q')) W.push(wid('Schlange Q', `<div class="qz"><small>vorne</small>${folge(knotenIn(s, 'Q'), knotenIn(p, 'Q'), 'leer')}<small>hinten</small></div>`));
+  if (id === 'dfs' || id === 'topo') W.push(wid('Stapel der Aufrufe', folge(aufStapel(s), aufStapel(p), 'leer', 'hoch', ` style="min-height:${tiefe() * 30 + 6}px"`), 'schmal'));
+  if (nimm('fertig')) W.push(wid('fertig (schwarz)', folge(knotenIn(s, 'fertig'), knotenIn(p, 'fertig'), '–')));
+  if (nimm('besucht')) W.push(wid('Reihenfolge der Besuche', folge(knotenIn(s, 'besucht'), knotenIn(p, 'besucht'), '–')));
+  if (id === 'topo' && nimm('Liste')) W.push(wid('Liste, neue Knoten kommen vorne dazu', folge(knotenIn(s, 'Liste'), knotenIn(p, 'Liste'), 'leer', 'kette2')));
+  if (['prim', 'dijkstra', 'bellman-ford'].includes(id)) { W.push(wid(id === 'prim' ? 'Leichteste Kante zum Baum und Vorgänger' : 'Distanz und Vorgänger', wegTabelle(s, p))); nimm('pred'); }
+  if (s.parent) W.push(wid('Verweis nach oben (Wurzeln zeigen auf sich selbst)', mengenBild(s.parent, p && p.parent)));
+  if (id === 'prim' || id === 'dijkstra') W.push(wid('Min-Heap H', `<div style="min-height:${(Math.floor(Math.log2(A.g.n)) + 1) * 66 + 10}px">${s.heap && s.heap.length ? heapMitWert(s.heap) : '<span class="nix">leer</span>'}</div>`));
+  return `<div class="gw"><div>${graphBild(s, A.g)}</div>${W.length ? `<div class="wids">${W.join('')}</div>` : ''}</div><div class="vars">${R.filter(r => r[0] !== 'H').map(([k, v]) => `<span>${esc(k)}: ${esc(v)}</span>`).join('')}</div>`;
 }
 /* Graph aus den Variablen des laufenden Programms zeichnen */
-function graphVon(s) {
+function graphDaten(s) {
   const g = A.g, z = x => x === undefined || x === '?' ? '' : x === 'MAX' ? '∞' : x === '-1' ? 'NULL' : x, feld = n => { const a = s.arrays.find(x => x.name === n && x.member); return a && a.a; };
   const col = (feld('color') || []).map(x => +x || 0), pred = feld('pred') || [], o = s.objs || {}, H = o.H, u = V(s, 'u'), v = V(s, 'v'), ok = x => /^\d+$/.test(x || '') && +x < g.n;
   const k = Array.from({ length: g.n }, (_, i) => i), mst = (feld('MST') || []).map(x => (x.match(/\d+/g) || []).map(Number)).filter(x => x.length === 2);
@@ -160,12 +196,12 @@ function graphVon(s) {
   if (s.list) rows.push(['Liste', s.list.map(e => 'v' + e.v).join(', ') || '∅']);
   if (H && !heap.length) rows.push(['H', '∅']);
   if (feld('pred') && pred.some(x => x !== '?')) rows.push(['pred', pred.map(x => z(x) || '–').join(', ')]);
-  return graphSvg({ col, tree, no, cur: ok(u) && !/kruskal|bellman/.test(A.id) ? +u : -1, e: ok(u) && ok(v) ? [+u, +v] : null, rows, heap: heap.map(i => ['v' + i, z(hk[i])]),
-    lab: k.map(i => A.lab === 'dist' ? z((dist || [])[i]) : A.lab === 'zeit' ? (+f[i] ? f[i] + '/' + (+l[i] ? l[i] : '') : '') : 'v' + i), own: A.lab === 'name', parent: par && par.some(x => x !== '?') && s.vars.some(x => /^[uiv]$/.test(x.n)) ? par.map(x => x === '?' ? -1 : +x) : null });
+  return { tab: A.id === 'prim' && hk.length ? hk.map(z) : undefined, col, tree, no, cur: ok(u) && !/kruskal|bellman/.test(A.id) ? +u : -1, e: ok(u) && ok(v) ? [+u, +v] : null, rows, heap: heap.map(i => ['v' + i, z(hk[i])]),
+    lab: k.map(i => A.lab === 'dist' ? z((dist || [])[i]) : A.lab === 'zeit' ? (+f[i] ? f[i] + '/' + (+l[i] ? l[i] : '') : '') : 'v' + i), own: A.lab === 'name', parent: par && par.some(x => x !== '?') && s.vars.some(x => /^[uiv]$/.test(x.n)) ? par.map(x => x === '?' ? -1 : +x) : null };
 }
 function stage(s, p) {
-  if (fr.v.graph) return graphSvg(s);
-  if (A.view === 'graph') return graphVon(s) + (s.stack.length > 1 ? `<div class="stack" aria-label="Aufrufe">${s.stack.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '');
+  if (fr.v.graph) return graphSvg(s, p);
+  if (A.view === 'graph') return graphSvg(graphDaten(s), p ? graphDaten(p) : null) + (s.stack.length > 1 ? `<div class="stack" aria-label="Aufrufe">${s.stack.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '');
   let h = '', used = new Set(); const arr = s.arrays.filter(a => !(A.hideArr || []).includes(a.name)), main = arr.find(a => a.name === 'a' && !a.member);
   if (A.view === 'hanoi') h = hanoi(s);
   else if (A.view === 'text') h = textView(s);
@@ -289,7 +325,7 @@ $('pos').oninput = e => { stop(); idx = +e.target.value; draw(); };
 $('tempo').innerHTML = TEMPO.map(t => `<button type="button" data-t="${t}">${String(t).replace('.', ',')}×</button>`).join('');
 const knoepfe = () => { $('tempo').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.t === tempo())); ['ablauf', 'zeilen'].forEach(a => $('v-' + a).setAttribute('aria-pressed', ansicht() === a)); };
 $('tempo').onclick = e => { const t = +e.target.dataset.t; if (!t) return; merke('tempo', t); knoepfe(); if (timer) { clearTimeout(timer); weiter(); } $('dauer').textContent = `Ganzer Durchlauf: etwa ${dauer()}`; };
-['ablauf', 'zeilen'].forEach(a => $('v-' + a).onclick = () => { if (ansicht() === a) return; const i = fr[idx] && !fr.fremd ? fr[idx].i : -1; merke('ansicht', a); knoepfe(); stop(); load(own && $('edit') ? $('edit').value : undefined); if (i > 0 && !fr.fremd) { const k = fr.findIndex(f => f.i >= i); if (k > 0) { idx = k; draw(); } } });
+['ablauf', 'zeilen'].forEach(a => $('v-' + a).onclick = () => { if (ansicht() === a) return; const i = fr[idx] && !fr.fremd && !own ? fr[idx].i : -1; merke('ansicht', a); stop(); if (mode !== 's') { mode = 's'; hint = 0; neu(); } else load(); knoepfe(); if (i > 0 && !fr.fremd) { const k = fr.findIndex(f => f.i >= i); if (k > 0) { idx = k; draw(); } } });
 addEventListener('keydown', e => { if (e.target.closest('input,textarea,select,button,a,summary') && !(e.target.id === 'pos') || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === ' ') { e.preventDefault(); spiel(); } else if (e.target.id !== 'pos' && e.key === 'ArrowRight') { stop(); move(1); } else if (e.target.id !== 'pos' && e.key === 'ArrowLeft') { stop(); move(-1); } });
 let breit0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== breit0) { breit0 = innerWidth; draw(); } });
 
@@ -580,7 +616,7 @@ const go = id => { if (location.hash === '#' + id) open(id); else location.hash 
 $('algo').innerHTML = [...new Set(ALL.map(a => a.vl))].map(v => `<optgroup label="Vorlesung ${v}">${ALL.filter(a => a.vl === v).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</optgroup>`).join('');
 $('algo').onchange = e => go(e.target.value);
 $('prev').onclick = () => go(ALL[ALL.indexOf(B) - 1].id); $('next').onclick = () => go(ALL[ALL.indexOf(B) + 1].id);
-['s', 'l', 'c'].forEach(m => $('t-' + m).onclick = () => { mode = m; hint = 0; neu(); });
+['s', 'l', 'c'].forEach(m => $('t-' + m).onclick = () => { mode = m; hint = 0; neu(); knoepfe(); });
 addEventListener('hashchange', () => { open(location.hash.slice(1)); if (scrollY > 500) scrollTo(0, 0); });
 let start = location.hash.slice(1); if (!byId[start]) { try { start = localStorage.getItem('ad-labor-zuletzt'); } catch { /* egal */ } } 
 sprache(); knoepfe(); themaZeigen(); way(); wdhKnopf(); open(byId[start] ? start : 'insertion-sort');
