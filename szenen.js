@@ -76,8 +76,14 @@ function gleicheSatz(A, s, eingabe) {
   if (schlecht) { const [v, L] = schlecht, k = L.findIndex((m, q) => q && L[q - 1] > m); return `Aber ${name(v, L[k - 1])} steht jetzt vor ${name(v, L[k])}, am Anfang war es umgekehrt: nicht stabil.`; }
   const [v, L] = Object.entries(G)[0]; return A.stabil === undefined ? `${name(v, L[0])} steht weiter vor ${name(v, L[1])}.` : A.stabil ? `${name(v, L[0])} steht wie am Anfang vor ${name(v, L[1])}: stabil.` : `${name(v, L[0])} steht hier weiter vor ${name(v, L[1])}. Garantiert ist das bei diesem Verfahren aber nicht.`;
 }
+/* Laufvariablen im Ablauf, in der Seite ein- und ausschaltbar */
+const LAUF = { an: true };
+const ganz = o => Object.fromEntries(Object.entries(o).filter(([, v]) => Number.isInteger(v)));
 /* Zeiger unter den Plätzen */
 const zeiger = (ptr, x, y) => { const voll = {}; return Object.entries(ptr || {}).filter(([, i]) => Number.isInteger(i) && x(i) !== null).map(([n, i]) => { voll[i] = (voll[i] || 0) + 1; return txt('zeiger-' + n, x(i), y + (voll[i] - 1) * 17, (voll[i] === 1 ? '▲ ' : '') + n, 'ptr'); }); };
+
+/* Laufvariable neben dem Feld (i = −1 oder i = n): Text am Rand, ohne dafür Platz im Bild zu brauchen */
+const amRand = (ptr, n, W, y) => Object.entries(ptr || {}).filter(([, i]) => i < 0 || i >= n).map(([k, i]) => txt('zeiger-' + k, i < 0 ? 38 : W - 38, y, i < 0 ? `◀ ${k} = −${-i}` : `${k} = ${i} ▶`, 'ptr'));
 
 /* Merge: die vier Grenzen a1f, a1l, a2f, a2l unter dem Feld, dazu je Hälfte, was noch offen ist */
 const grenzen = (s) => { const [f1, l1, f2, l2] = ['a1f', 'a1l', 'a2f', 'a2l'].map(k => V(s, k)); return [f1, l1, f2, l2].every(Number.isInteger) ? { f1, l1, f2, l2 } : null; };
@@ -111,8 +117,8 @@ function balken(m, W) {
   if (m.range2) { const [f, l, t] = m.range2; items.push(line('best', [x(f) - sl / 2 + 3, y - 4], [x(l) + sl / 2 - 3, y - 4], 'best'), txt('best-t', Math.max(90, Math.min(W - 90, (x(f) + x(l)) / 2)), y + 11, t, 'gut')); }
   if ('range2' in m) y += 28;
   if (m.grenzen) { items.push(...grenzBild(m.grenzen, n, x, W, y + 2)); y += GRENZ_H; }
-  else items.push(...zeiger(m.ptr, x, y + 4)), y += 28 + (m.ptr && Object.keys(m.ptr).length > 2 ? 24 : 8);
-  if (m.b) { const b2 = y + 20 + raum; items.push(txt('reihe2', W / 2, y + 2, m.bText, 'klein')); m.b.forEach((v, i) => { items.push({ k: 'box', id: 'platz' + i, x: x(i), y: b2 + 4, w: Math.max(12, sl - 9), h: 4, r: 2, c: 'boden', o: i >= m.bVon && i <= m.bBis ? 1 : .15 }); if (v !== null) items.push(bar(m.tok['b' + i].id, i, b2, v, 'neu', 0, zb[i])); }); y = b2 + 22; }
+  else items.push(...zeiger(LAUF.an ? m.ptr : {}, i => m.rand && (i < 0 || i >= n) ? null : x(i), y + 4), ...(LAUF.an && m.rand ? amRand(m.ptr, n, W, y + 21) : [])), y += 28 + (m.ptr && Object.keys(m.ptr).length > 2 ? 24 : 8);
+  if (m.b) { const b2 = y + 20 + raum; items.push(txt('reihe2', W / 2, y + 2, m.bText, 'klein')); m.b.forEach((v, i) => { items.push({ k: 'box', id: 'platz' + i, x: x(i), y: b2 + 4, w: Math.max(12, sl - 9), h: 4, r: 2, c: 'boden', o: i >= m.bVon && i <= m.bBis ? 1 : .15 }); if (v !== null) items.push(bar(m.tok['b' + i].id, i, b2, v, 'neu', 0, zb[i])); }); if (LAUF.an) items.push(...zeiger(m.ptrB, x, b2 + 20)); y = b2 + 38; }
   return { H: y + 4, items };
 }
 /* Sortieren: merkt sich, was fertig ist, und verfolgt die Werte */
@@ -121,7 +127,7 @@ const sort = (o) => ({
   modell(s, ctx, f) {
     ctx.done = ctx.done || new Set(); ctx.gl = ctx.gl || buchstaben((ctx.eingabe || {}).a); const a = F(s, 'a') || ctx.a; if (F(s, 'a')) ctx.ma = marken(s, 'a'); ctx.a = a; const n = a.length, M = ctx.ma || [], m = { a: [...a], c: Array(n).fill(''), ptr: {} };
     if (f.art === 'mitte') o.male(s, ctx, m, f); if (f.art === 'ende') m.c.fill('fertig'); else ctx.done.forEach(i => { m.c[i] = 'fertig'; });
-    if (o.hebt) m.hebt = 1; if (o.vorne) m.vorne = 1; if (o.zwei && !m.b) { m.b = Array(n).fill(null); m.bVon = 0; m.bBis = -1; m.bText = ''; }
+    if (o.hebt) m.hebt = m.rand = 1; if (o.vorne) m.vorne = 1; if (o.zwei && !m.b) { m.b = Array(n).fill(null); m.bVon = 0; m.bBis = -1; m.bText = ''; }
     const neu = {}, da = new Set(), Mb = m.b ? marken(s, 'anew') : []; m.za = m.a.map((v, i) => { if (v === null) return ''; neu['a' + i] = mitMarke(v, M[i]); da.add(M[i]); return ctx.gl[M[i]] || ''; });
     m.zb = (m.b || []).map((v, i) => { if (v === null) return ''; const q = Mb[i - m.bVon]; neu['b' + i] = mitMarke(v, q); return ctx.gl[q] || ''; });
     if (m.hand !== undefined) { const q = M.length ? bis(0, n - 1).find(i => !da.has(i)) : undefined; neu.hand = mitMarke(m.hand, q); m.zh = ctx.gl[q] || ''; }   // in der Hand ist der Wert, der im Feld fehlt
@@ -142,6 +148,7 @@ BAU['insertion-sort'] = ({ bau }) => { const re = bau === 'min', d = re ? -1 : 1
     if (/herausgenommen/.test(f.note)) { c.loch = j; c.key = V(s, 'key'); } else if (/rückt eins/.test(f.note)) c.loch = i; else if (/landet/.test(f.note)) c.loch = undefined;
     const zu = c.loch === undefined ? j : j - d; (re ? bis(zu, n - 1) : bis(0, zu)).forEach(k => m.c[k] = 'teil'); if (c.loch !== undefined && (re ? j < c.loch : j > c.loch)) m.c[j] = 'teil';
     if (s.kind === 'cond' && i >= 0 && i < n) m.c[i] = 'cmp'; if (/rückt eins/.test(f.note)) m.c[i + d] = 'zug';
+    m.ptr = ganz({ i: /herausgenommen/.test(f.note) ? undefined : i, j: V(s, 'j') });
     if (c.loch !== undefined) { m.a[c.loch] = null; m.hand = String(c.key); m.handAt = c.loch; } else m.c[i + d] = 'zug';
   },
 }); };
@@ -193,7 +200,7 @@ BAU['merge-sort'] = ({ bau }) => { return sort({
     const mitte = i1 !== undefined && !fertig ? V(s, 'a1l') + 1 : bau === 'mitte' ? Math.floor((a + l) / 2) + 1 : Math.floor((a + l + 1) / 2);
     if (fertig) { bis(a, l).forEach(k => m.c[k] = 'neu'); return; }
     bis(a, mitte - 1).forEach(k => m.c[k] = 'klein'); bis(mitte, l).forEach(k => m.c[k] = 'gross'); if (i1 === undefined || i2 === undefined) return;
-    m.b = Array(n).fill(null); m.bVon = a; m.bBis = l; m.bText = 'neues Feld anew'; m.grenzen = grenzen(s); const w = F(s, 'anew') || [], z = i1 - a + i2 - mitte;
+    m.b = Array(n).fill(null); m.bVon = a; m.bBis = l; m.bText = 'neues Feld anew'; { const q = V(s, 'i'); m.ptrB = Number.isInteger(q) && a + q <= l ? { i: a + q } : {}; } m.grenzen = grenzen(s); const w = F(s, 'anew') || [], z = i1 - a + i2 - mitte;
     bis(a, i1 - 1).concat(bis(mitte, i2 - 1)).forEach(k => m.a[k] = null); bis(0, z - 1).forEach(k => m.b[a + k] = w[k]); if (s.kind === 'cond') m.c[i1] = m.c[i2] = 'cmp';
   },
 }); };
@@ -216,6 +223,7 @@ function heapBild(m, W) {
   (m.formel || []).forEach((z, k) => items.push(txt('formel' + k, W / 2, y - 62 + k * 19, W < 460 ? z.replace(/ \(> l = -?\d+, gibt es nicht\)/, ' > l, fehlt').replace('Index 0 ist die Wurzel und hat keinen Vorgänger', 'Index 0: Wurzel, kein Vorgänger') : z, 'klein')));
   for (let i = 0; i < n; i++) { if (i <= m.end) { if (i) items.push(line('k' + i, xy((i - 1) >> 1), xy(i))); items.push({ k: 'node', id: 'n' + m.tok['a' + i].id, x: xy(i)[0], y: xy(i)[1], r, t: m.a[i], z: m.z && m.z[i], c: m.c[i] }, txt('nr' + i, xy(i)[0] - r - 7, xy(i)[1], i, 'idx')); if (m.rolle && m.rolle[i]) items.push(txt('rolle-' + m.rolle[i], xy(i)[0], xy(i)[1] + r + 10, m.rolle[i], 'ptr rolle')); }
   if (!m.zeig || m.zeig(i)) items.push({ k: 'box', id: 'c' + m.tok['a' + i].id, x: x0 + (i + .5) * sl, y, w: sl - 5, h: 36, t: m.a[i], z: m.z && m.z[i], c: m.c[i], arc: 1 }); items.push(txt('i' + i, x0 + (i + .5) * sl, y + 32, i, 'idx')); }
+  if (m.ptr) { if (LAUF.an) items.push(...zeiger(m.ptr, i => i >= 0 && i < n ? x0 + (i + .5) * sl : null, y + 50)); return { H: y + 98, items }; }
   return { H: y + 46, items };
 }
 BAU['heap-sort'] = ({ ab }) => { const X = ab ? 'Min' : 'Max', Xum = ab ? 'Minimum' : 'Maximum'; return {
@@ -235,6 +243,7 @@ BAU['heap-sort'] = ({ ab }) => { const X = ab ? 'Min' : 'Max', Xum = ab ? 'Minim
     if (wo === 'BuildHeap' && Number.isInteger(V(s, 'i'))) c.bei = V(s, 'i') + (/^Heapify/.test(s.src) ? -1 : 0); else if (wo === 'Heapify' && K.length > 1 && /^BuildHeap/.test(K[K.length - 2].label)) c.bei = r;
     if (!c.zwei && c.bei !== undefined) m.c.forEach((_, i) => { if (i > c.bei) m.c[i] = 'heapok'; });
     const alt = c.tok || {}; m.tok = { ...wandern(c, Object.fromEntries(a.map((v, i) => ['a' + i, mitMarke(v, c.ma[i])]))) };
+    m.ptr = f.art === 'mitte' || fein ? ganz(wo === 'Heapify' ? { root: r, [ab ? 'smallest' : 'largest']: V(s, ab ? 'smallest' : 'largest'), l: V(s, 'l') } : { i: V(s, 'i') }) : {};
     if (f.art !== 'ende' && r !== undefined) heapRolle(m, s, fein, c.end);
     if (f.art === 'mitte' || fein) a.forEach((_, i) => { if (alt['a' + i] && alt['a' + i].id !== m.tok['a' + i].id) m.c[i] = 'zug'; });
     c.done.forEach(i => m.c[i] = 'fertig'); if (f.art === 'ende') m.c.fill('fertig'); m.end = f.art === 'ende' ? -1 : c.end; return m;
@@ -282,12 +291,12 @@ const summenSzene = ab => ({
   modell(s, c, f) {
     const a = F(s, 'a') || c.a, null0 = x => x.map(v => v === '?' ? '0' : v), bin = null0(F(s, 'bin') || c.bin || Array(Math.max(...a) + 1).fill('0')), i = V(s, 'i'), b = F(s, 'b') || c.b || a.map(() => '0'), gl = c.gl = c.gl || buchstaben((c.eingabe || {}).a), Z = (n, x) => x.map((_, k) => gl[marken(s, n)[k]] || ''); c.a = a; c.bin = bin; c.b = b; c.voll = c.voll || new Set();
     const m = { a, bin, ca: a.map(() => ''), cb: bin.map(() => 'neu'), cz: b.map(() => ''), za: Z('a', a), zz: Z('b', b) };
-    if (f.art === 'mitte') { if (/^gefunden|kommt jetzt/.test(f.note)) { c.teil = 0; m.ca[i] = 'cmp'; m.cb[+a[i]] = 'zug'; } else if (/Werte sind/.test(f.note)) { c.teil = 1; m.cb[i] = 'zug'; m.cb[ab ? i + 1 : i - 1] = 'cmp'; } else { c.teil = 2; m.ca[i] = 'cmp'; m.cb[+a[i]] = 'cmp'; c.voll.add(+bin[+a[i]]); } }
-    m.b = b.map((v, k) => c.voll.has(k) ? v : null); c.voll.forEach(k => m.cz[k] = 'fertig'); if (c.teil === 2 && f.art === 'mitte') m.cz[+bin[+a[i]]] = 'zug'; if (f.art === 'ende') m.ca.fill('fertig'); return m;
+    m.zi = f.art === 'mitte' ? i : undefined; if (f.art === 'mitte') { if (/^gefunden|kommt jetzt/.test(f.note)) { c.teil = 0; m.ca[i] = 'cmp'; m.cb[+a[i]] = 'zug'; } else if (/Werte sind/.test(f.note)) { c.teil = 1; m.cb[i] = 'zug'; m.cb[ab ? i + 1 : i - 1] = 'cmp'; } else { c.teil = 2; m.ca[i] = 'cmp'; m.cb[+a[i]] = 'cmp'; c.voll.add(+bin[+a[i]]); } }
+    m.zr = c.teil === 1 ? 'b' : 'a'; m.b = b.map((v, k) => c.voll.has(k) ? v : null); c.voll.forEach(k => m.cz[k] = 'fertig'); if (c.teil === 2 && f.art === 'mitte') m.cz[+bin[+a[i]]] = 'zug'; if (f.art === 'ende') m.ca.fill('fertig'); return m;
   },
   bild(m, W) {
     const items = [], k = m.bin.length, sb = Math.max(30, Math.min(58, (W - 8) / k)), G = Math.max(W, sb * k + 8), an = ['zug', 'cmp'].map(c => m.cb.indexOf(c)).find(i => i >= 0), fokus = G > W ? Math.max(W / 2, Math.min(G - W / 2, an === undefined ? 0 : (G - sb * k) / 2 + (an + .5) * sb)) : W / 2;
-    const reihe = (pre, titel, A, C, y, Z = []) => { const n = A.length, sl = pre === 'b' ? sb : Math.min(58, (W - 8) / n), x0 = pre === 'b' ? (G - sb * k) / 2 : fokus - sl * n / 2; items.push(txt(pre + 't', fokus, y, titel, 'klein')); A.forEach((v, i) => { items.push(v === null ? { k: 'box', id: pre + 'l' + i, x: x0 + (i + .5) * sl, y: y + 34, w: sl - 5, h: 36, c: 'loch' } : { k: 'box', id: pre + i, x: x0 + (i + .5) * sl, y: y + 34, w: sl - 5, h: 36, t: v, z: Z[i], c: C[i] }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 66, i, 'idx')); }); };
+    const reihe = (pre, titel, A, C, y, Z = []) => { const n = A.length, sl = pre === 'b' ? sb : Math.min(58, (W - 8) / n), x0 = pre === 'b' ? (G - sb * k) / 2 : fokus - sl * n / 2; items.push(txt(pre + 't', fokus, y, titel, 'klein')); A.forEach((v, i) => { items.push(v === null ? { k: 'box', id: pre + 'l' + i, x: x0 + (i + .5) * sl, y: y + 34, w: sl - 5, h: 36, c: 'loch' } : { k: 'box', id: pre + i, x: x0 + (i + .5) * sl, y: y + 34, w: sl - 5, h: 36, t: v, z: Z[i], c: C[i] }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 66, i, 'idx')); }); if (LAUF.an && m.zr === pre) items.push(...zeiger(ganz({ i: m.zi }), i => i >= 0 && i < n ? x0 + (i + .5) * sl : null, y + 82)); };
     reihe('a', 'Feld a', m.a, m.ca, 14, m.za); reihe('b', 'Feld bin (Index = Wert)', m.bin, m.cb, 116); reihe('z', 'Feld b', m.b, m.cz, 218, m.zz); return { H: 300, W: G, fokus, items };
   },
 });
@@ -297,13 +306,14 @@ BAU['count-sort'] = ({ bau, ab }) => { const ab0 = bau === 'schnell' ? 0 : 1; if
   cap: (s, t) => /kommt jetzt/.test(t) ? t.replace('kommt jetzt', 'gefunden: kommt jetzt') : /kommt nicht/.test(t) ? `Von Wert ${V(s, 'j')} ist nichts (mehr) da, weiter.` : /zurückgeschrieben/.test(t) ? `${V(s, 'j')} kommt auf Index ${V(s, 'i') - 1 + ab0}.` : '',
   modell(s, c, f) {
     const a = F(s, 'a') || c.a, bin = F(s, 'bin') || c.bin || Array(Math.max(...a) + 1).fill('0'), i = V(s, 'i'), j = V(s, 'j'); c.a = a; c.bin = bin; const m = { a, c: Array(a.length).fill(''), bin: bin.map(x => x === '?' ? 0 : +x) };
-    if (/^\d+ kommt auf|ist nichts/.test(f.cap)) c.zwei = 1; if (f.art === 'mitte') { if (!c.zwei) { m.c[i] = 'cmp'; m.neu = +a[i]; m.aus = i; } else { a.forEach((_, k) => m.c[k] = k < i || (ab0 && k === i && /kommt auf/.test(f.cap)) ? 'fertig' : 'aus'); m.j = j; } } if (f.art === 'ende') { m.c.fill('fertig'); m.bin.fill(0); } return m;
+    if (/^\d+ kommt auf|ist nichts/.test(f.cap)) c.zwei = 1; if (f.art === 'mitte') { m.i = i; if (!c.zwei) { m.c[i] = 'cmp'; m.neu = +a[i]; m.aus = i; } else { a.forEach((_, k) => m.c[k] = k < i || (ab0 && k === i && /kommt auf/.test(f.cap)) ? 'fertig' : 'aus'); m.j = j; } } if (f.art === 'ende') { m.c.fill('fertig'); m.bin.fill(0); } return m;
   },
   bild(m, W) {
     const n = m.a.length, sl = Math.min(58, (W - 8) / n), k = m.bin.length - ab0, sb = Math.max(30, Math.min(70, (W - 8) / k)), G = Math.max(W, sb * k + 8), b0 = (G - sb * k) / 2, wo = m.neu !== undefined ? m.neu : m.j, fokus = G > W ? Math.max(W / 2, Math.min(G - W / 2, wo === undefined ? 0 : b0 + (wo - ab0 + .5) * sb)) : W / 2, x0 = fokus - sl * n / 2, hoch = Math.min(24, 130 / Math.max(3, n / 2)), Y = 262, items = [txt('ta', fokus, 14, 'Feld a', 'klein'), txt('tb', fokus, 108, 'Feld bin: ein Stapel je Wert', 'klein')];
     m.a.forEach((v, i) => items.push({ k: 'box', id: 'a' + i, x: x0 + (i + .5) * sl, y: 46, w: sl - 5, h: 36, t: v, c: m.c[i] }, txt('i' + i, x0 + (i + .5) * sl, 78, i, 'idx')));
     for (let w = ab0; w < k + ab0; w++) { const x = b0 + (w - ab0 + .5) * sb; items.push({ k: 'box', id: 'fach' + w, x, y: Y + 3, w: sb - 6, h: 4, r: 2, c: 'boden' }, txt('w' + w, x, Y + 20, sb < 58 ? w : 'Wert ' + w, w === m.j ? 'ptr' : 'idx'), txt('z' + w, x, Y + 40, m.bin[w] + '×', 'klein')); for (let q = 0; q < m.bin[w]; q++) items.push({ k: 'box', id: 'b' + w + '-' + q, x, y: Y - 2 - (q + .5) * hoch, w: sb - 12, h: hoch - 3, r: 4, c: 'neu', von: m.neu === w ? { x: x0 + (m.aus + .5) * sl, y: 46 } : {} }); }
-    return { H: Y + 54, W: G, fokus, items };
+    if (LAUF.an) { items.push(...zeiger(ganz({ i: m.i }), i => i >= 0 && i < n ? x0 + (i + .5) * sl : null, 93), ...zeiger(ganz({ j: m.j }), i => i >= ab0 && i < k + ab0 ? b0 + (i - ab0 + .5) * sb : null, Y + 58)); }
+    return { H: Y + 70, W: G, fokus, items };
   },
 }; };
 BAU['map-sort'] = () => { return {
@@ -313,13 +323,13 @@ BAU['map-sort'] = () => { return {
   modell(s, c, f) {
     const a = F(s, 'a') || c.a, b = F(s, 'bin') || c.b || a.map(() => '-1'), i = V(s, 'i'), t = V(s, 't'), ins = V(s, 'insert'); c.a = a; c.b = b; const gl = c.gl = c.gl || buchstaben((c.eingabe || {}).a), Ma = marken(s, 'a'), Mb = marken(s, 'bin'), m = { a, b, ca: a.map(() => ''), cb: b.map(() => 'neu'), za: a.map((_, k) => gl[Ma[k]] || ''), zb: b.map((_, k) => gl[Mb[k]] || '') }, neu = {};
     b.forEach((v, k) => { if (v !== '-1' && v !== '?') neu['b' + k] = mitMarke(v, Mb[k]); }); if (f.art === 'mitte' && ins !== undefined) { m.ca = a.map((_, k) => k < i ? 'aus' : k === i ? 'cmp' : ''); if (!/steht jetzt/.test(f.cap)) { const q = bis(0, i).find(k => !Mb.includes(k)); neu.hand = mitMarke(String(ins), q); m.zh = gl[q] || ''; m.hand = String(ins); m.t = t; } m.cb[t] = /steht jetzt/.test(f.cap) ? 'zug' : 'cmp'; }
-    if (f.art === 'ende') m.ca.fill('fertig'); m.belegt = neu; m.tok = { ...wandern(c, neu) }; m.i = i; return m;
+    if (f.art === 'ende') m.ca.fill('fertig'); m.belegt = neu; m.tok = { ...wandern(c, neu) }; m.i = i; m.lauf = f.art === 'mitte' ? { i, t } : {}; return m;
   },
   bild(m, W) {
-    const n = m.a.length, k = m.b.length, sl = Math.min(62, (W - 8) / n), x0 = (W - sl * n) / 2, sb = Math.min(62, (W - 8) / k), b0 = (W - sb * k) / 2, xb = i => b0 + (i + .5) * sb, items = [txt('ta', W / 2, 14, 'Feld a', 'klein'), txt('tb', W / 2, 246, 'Feld bin', 'klein')];
+    const n = m.a.length, k = m.b.length, sl = Math.min(62, (W - 8) / n), x0 = (W - sl * n) / 2, sb = Math.min(62, (W - 8) / k), b0 = (W - sb * k) / 2, xb = i => b0 + (i + .5) * sb, items = [txt('ta', W / 2, 14, 'Feld a', 'klein'), txt('tb', W / 2, 264, 'Feld bin', 'klein')];
     m.a.forEach((v, i) => items.push({ k: 'box', id: 'a' + i, x: x0 + (i + .5) * sl, y: 46, w: sl - 5, h: 36, t: v, z: m.za[i], c: m.ca[i] }));
     m.b.forEach((v, i) => { items.push({ k: 'box', id: 'platz' + i, x: xb(i), y: 196, w: sb - 5, h: 40, c: 'loch' + (m.t === i ? ' ziel' : '') }, txt('i' + i, xb(i), 228, i, 'idx')); if (m.belegt['b' + i] !== undefined) items.push({ k: 'box', id: 't' + m.tok['b' + i].id, x: xb(i), y: 196, w: sb - 9, h: 36, t: v, z: m.zb[i], c: m.cb[i], arc: .6 }); });
-    if (m.belegt.hand !== undefined) items.push({ k: 'box', id: 't' + m.tok.hand.id, x: xb(m.t), y: 128, w: sb - 9, h: 36, t: m.hand, z: m.zh, c: 'hand', von: { x: x0 + (m.i + .5) * sl, y: 46 } }); return { H: 262, items };
+    if (m.belegt.hand !== undefined) items.push({ k: 'box', id: 't' + m.tok.hand.id, x: xb(m.t), y: 128, w: sb - 9, h: 36, t: m.hand, z: m.zh, c: 'hand', von: { x: x0 + (m.i + .5) * sl, y: 46 } }); if (LAUF.an) { items.push(...zeiger(ganz({ i: m.lauf.i }), i => i >= 0 && i < n ? x0 + (i + .5) * sl : null, 78), ...zeiger(ganz({ t: m.lauf.t }), i => i >= 0 && i < k ? xb(i) : null, 245)); } return { H: 280, items };
   },
 }; };
 
@@ -409,7 +419,7 @@ S['avl-baum'] = {
 const suche = o => ({
   farben: [['fertig', 'Zeichen passt'], ['schief', 'passt nicht'], ['cmp', 'Treffer']], start: o.start, ende: (s, r) => `Fertig: ${r} Treffer.`, phase: (s, c) => `Vergleiche: ${s.cmp}, Treffer: ${c.treffer || 0}`, cap: o.cap,
   modell(s, c, f) {
-    const T = F(s, 'Text') || c.T || [], M = F(s, 'Muster') || c.M || []; c.T = T; c.M = M; c.t = c.t || new Set(); const i = V(s, 'i'), j = V(s, 'j'), m = { T, M, ok: new Set(), t: null, sh: F(s, 'shift') };
+    const T = F(s, 'Text') || c.T || [], M = F(s, 'Muster') || c.M || []; c.T = T; c.M = M; c.t = c.t || new Set(); const i = V(s, 'i'), j = V(s, 'j'), m = { T, M, lauf: f.art === 'mitte' ? ganz({ i, j }) : {}, ok: new Set(), t: null, sh: F(s, 'shift') };
     if (f.art === 'mitte') {
       const tr = /Treffer Nummer|Das ganze Muster/.test(f.note); let off = o.off(i, j); if (tr) { off = o.treffer(i, c.off); if (!c.t.has(off)) c.t.add(off); c.treffer = c.t.size; m.voll = 1; }
       else if (Number.isInteger(j)) { if (off !== c.off || s.res === undefined) c.gut = new Set(); if (s.kind === 'cond') { const passt = /passt[.,]/.test(f.note) && !/passt nicht/.test(f.note); if (passt) c.gut.add(j); else m.falsch = j; } m.ok = new Set(c.gut); m.j = j; } if (Number.isInteger(off)) c.off = off;
@@ -419,7 +429,8 @@ const suche = o => ({
     const n = m.T.length, z = Math.max(24, Math.min(40, (W - 10) / n)), w = Math.max(W, n * z + 10), x0 = (w - n * z) / 2 + z / 2, items = [], u = c => c === ' ' ? '␣' : c, tr = i => [...m.t].some(q => i >= q && i < q + m.M.length);
     m.T.forEach((c, i) => { const j = i - m.off; items.push({ k: 'box', id: 'T' + i, x: x0 + i * z, y: 40, w: z - 2, h: 38, r: 4, t: u(c), c: !m.ende && m.falsch === j ? 'schief' : !m.ende && m.ok.has(j) ? 'fertig' : tr(i) ? 'cmp' : '' }, txt('i' + i, x0 + i * z, 12, i % 5 ? '' : i, 'idx')); });
     if (!m.ende) m.M.forEach((c, j) => items.push({ k: 'box', id: 'M' + j, x: x0 + (m.off + j) * z, y: 96, w: z - 2, h: 38, r: 4, t: u(c), c: m.voll ? 'cmp' : m.falsch === j ? 'schief' : m.ok.has(j) ? 'fertig' : 'hell' }));
-    let H = 130; if (m.sh) { const nm = k => k === 26 ? '␣' : k === 27 ? ',' : String.fromCharCode(65 + k), e = m.sh.map((v, k) => [nm(k), v]).filter(q => q[1] !== '?' && +q[1] !== m.M.length); const mitte = Math.min(w - W / 2, Math.max(W / 2, x0 + (m.off + m.M.length / 2) * z)), je = W < 520 ? 4 : 12, T = [...e.map(q => q.join(' = ')), `sonst = ${m.M.length}`]; T[0] = 'shift: ' + T[0]; for (let q = 0; q < T.length; q += je) items.push(txt('sh' + q, mitte, 150 + q / je * 20, T.slice(q, q + je).join(',  '), 'klein')); H = 168 + Math.floor((T.length - 1) / je) * 20; } return { W: w, H, items, fokus: x0 + (m.off + m.M.length / 2) * z };
+    if (LAUF.an) items.push(...zeiger(ganz({ i: m.lauf.i }), i => i >= 0 && i < n ? x0 + i * z : null, 68), ...zeiger(ganz({ j: m.lauf.j }), j => j >= 0 && j < m.M.length && m.off + j < n ? x0 + (m.off + j) * z : null, 124));
+    let H = 136; if (m.sh) { const nm = k => k === 26 ? '␣' : k === 27 ? ',' : String.fromCharCode(65 + k), e = m.sh.map((v, k) => [nm(k), v]).filter(q => q[1] !== '?' && +q[1] !== m.M.length); const mitte = Math.min(w - W / 2, Math.max(W / 2, x0 + (m.off + m.M.length / 2) * z)), je = W < 520 ? 4 : 12, T = [...e.map(q => q.join(' = ')), `sonst = ${m.M.length}`]; T[0] = 'shift: ' + T[0]; for (let q = 0; q < T.length; q += je) items.push(txt('sh' + q, mitte, 150 + q / je * 20, T.slice(q, q + je).join(',  '), 'klein')); H = 168 + Math.floor((T.length - 1) / je) * 20; } return { W: w, H, items, fokus: x0 + (m.off + m.M.length / 2) * z };
   },
 });
 S['naive-suche'] = suche({ start: 'Das Muster wird an jede Position gelegt und von links nach rechts verglichen.', off: i => i, treffer: i => i, cap: (s, t) => /^Kein Treffer/.test(t) ? '' : /^Alle Zeichen/.test(t) ? `Alle Zeichen passen: Treffer an Position ${V(s, 'i')}.` : t });
@@ -446,7 +457,7 @@ function allgemeinBild(m, W) {
       r.rows.forEach((z, k) => { items.push(txt(pre + 'z' + k, x0 - 14, y + 56 + k * 36, k, 'idx')); z.forEach((v, i) => items.push({ k: 'box', id: pre + 't' + k + ',' + i, x: x0 + (i + .5) * sl, y: y + 56 + k * 36, w: sl - 4, h: 32, t: v === '?' ? '–' : v, c: r.c[k][i] })); }); y += 56 + r.rows.length * 36 + 6; return;
     }
     const q = matrix ? q0 + 1 : q0, n = r.a.length || 1, sl = Math.min(q ? 56 : 74, (W - 12) / n), x0 = (W - sl * n) / 2, zahl = r.a.map(Number).filter(Number.isFinite), hi = Math.max(1, ...zahl), lo = Math.min(0, ...zahl), hoch = q ? 0 : 150, pre = 'r' + q; items.push(txt(pre + 'n', W / 2, y + 10, W < 460 && r.titel ? r.titel.replace(/^Leeres Teilfeld: (.*) ist größer als /, 'leer: $1 > ') : r.titel || 'Feld ' + r.name, 'klein'));
-    if (!q) { const u = hoch / (hi - lo), base = y + 48 + hi * u; r.a.forEach((v, i) => items.push({ k: 'bar', id: pre + 't' + r.tok['a' + i].id, x: x0 + (i + .5) * sl, y: base, w: Math.max(12, sl - 8), h: Number.isFinite(+v) ? +v * u : 5, t: v === '?' ? '–' : v, z: r.z[i], c: r.c[i], arc: .5 }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 48 + hoch + (lo < 0 ? 34 : 16), i, 'idx'))); y += 48 + hoch + 44; if (m.grenzen) { items.push(...grenzBild(m.grenzen, n, i => x0 + (i + .5) * sl, W, y - 4)); y += GRENZ_H; } else if (m.ptr) { items.push(...zeiger(m.ptr, i => x0 + (i + .5) * sl, y)); y += 36; } } else { r.a.forEach((v, i) => items.push({ k: 'box', id: pre + 't' + i, x: x0 + (i + .5) * sl, y: y + 40, w: sl - 4, h: 34, t: v === '?' ? '–' : v, z: r.z[i], c: r.c[i] || 'neu' }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 68, i, 'idx'))); y += 88; } });
+    if (!q) { const u = hoch / (hi - lo), base = y + 48 + hi * u; r.a.forEach((v, i) => items.push({ k: 'bar', id: pre + 't' + r.tok['a' + i].id, x: x0 + (i + .5) * sl, y: base, w: Math.max(12, sl - 8), h: Number.isFinite(+v) ? +v * u : 5, t: v === '?' ? '–' : v, z: r.z[i], c: r.c[i], arc: .5 }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 48 + hoch + (lo < 0 ? 34 : 16), i, 'idx'))); y += 48 + hoch + 44; if (m.grenzen) { items.push(...grenzBild(m.grenzen, n, i => x0 + (i + .5) * sl, W, y - 4)); y += GRENZ_H; } else if (m.ptr) { items.push(...zeiger(LAUF.an ? m.ptr : {}, i => x0 + (i + .5) * sl, y)); y += 36; } } else { r.a.forEach((v, i) => items.push({ k: 'box', id: pre + 't' + i, x: x0 + (i + .5) * sl, y: y + 40, w: sl - 4, h: 34, t: v === '?' ? '–' : v, z: r.z[i], c: r.c[i] || 'neu' }, txt(pre + 'i' + i, x0 + (i + .5) * sl, y + 68, i, 'idx'))); y += 88; } });
   return { H: Math.max(y, 40), items, vars: m.vars };
 }
 
@@ -473,5 +484,7 @@ function rahmenGanz(A, steps, o) {
   fr.push({ i: steps.length - 1, art: 'ende', note: '', cap: cfg.ende(steps[steps.length - 1], o.res) + amSchluss() }); if (cfg.danach) fr.push({ i: steps.length - 1, art: 'danach', note: '', cap: cfg.danach(steps, o) });
   fr.forEach(f => { const s = steps[f.i], m = cfg.modell(s, c, f); f.phase = f.art === 'mitte' && cfg.phase ? cfg.phase(s, c) : ({ start: 'Ausgangslage', ende: 'Ergebnis', danach: 'Vergleich' })[f.art]; f.bild = W => cfg.bild(m, W); }); return fr;
 }
-root.Szenen = { Buehne, rahmen, farben: A => (konf(A) || {}).farben || [], S, werkzeug: { V, F, bis, txt, line, buchstaben } };
+/* Verfahren, bei denen der Schalter etwas ändert */
+const MIT_LAUF = new Set(['insertion-sort', 'bubble-sort', 'selection-sort', 'quicksort', 'merge-sort', 'heap-sort', 'count-sort', 'map-sort', 'naive-suche', 'boyer-moore']);
+root.Szenen = { LAUF, mitLauf: A => MIT_LAUF.has(A.von || A.id), Buehne, rahmen, farben: A => (konf(A) || {}).farben || [], S, werkzeug: { V, F, bis, txt, line, buchstaben } };
 })(typeof window === 'undefined' ? globalThis : window);

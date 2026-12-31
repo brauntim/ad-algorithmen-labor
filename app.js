@@ -84,7 +84,7 @@ function bilder(r) {
   const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [['node hell', 'Knoten'], ['zug', 'Kante wird geprüft'], ['hell', 'gehört zum Baum']] : A.id === 'bellman-ford' ? [['zug', 'Kante wird geprüft'], ['hell', 'Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran']]) : f;
   const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe', 'matrizen'].includes(A.view) && !own);
   $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && (A.von || A.id) === 'quicksort' ? [['fertig', 'steht endgültig']] : []), ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
-  document.body.classList.toggle('breit', mode === 's' && !fein); draw();
+  document.body.classList.toggle('breit', mode === 's' && !fein); laufZeigen(); draw();
 }
 /* ---------- Bühne ---------- */
 const V = (s, n) => { const v = s.vars.filter(x => x.n === n); return v.length ? v[v.length > 1 ? v.findIndex(x => !x.member) : 0].v : undefined; };
@@ -270,6 +270,10 @@ function table() {
   steps.slice(0, fr[idx] ? fr[idx].i + 1 : 0).filter(isRow).forEach(s => { const a = get(s); if (a) list.push(a); });
   el.innerHTML = `<table>${list.map((r, i) => `<tr>${r.map((v, k) => `<td class="${i && list[i - 1][k] !== v ? 'c' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>` + (list.length ? '' : 'Noch keine Zeile fertig.');
 }
+/* ---------- Laufvariablen ein und aus ---------- */
+const laufAn = () => setz().lauf !== 'aus';
+function laufZeigen() { const b = $('lauf'), an = laufAn(); Szenen.LAUF.an = an; b.hidden = own || !Szenen.mitLauf(A) || A.view === 'text' && ansicht() === 'zeilen'; b.setAttribute('aria-pressed', an); b.textContent = `Laufvariablen: ${an ? 'an' : 'aus'}`; }
+$('lauf').onclick = () => { merke('lauf', laufAn() ? 'aus' : 'an'); laufZeigen(); draw(); };
 /* ---------- Abspielen ---------- */
 const takt = () => (ansicht() === 'zeilen' ? 1700 : 1800) / tempo();                       // Zeit je Bild
 const dauer = () => { const t = Math.round(fr.length * takt() / 1000); return t < 60 ? t + ' s' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} min`; };
