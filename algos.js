@@ -27,7 +27,7 @@ A.push({
   tests: [{ a: 36, b: 21 }, { a: 21, b: 36 }, { a: 17, b: 5 }, { a: 12, b: 12 }, { a: 100, b: 10 }],
   fix: 'Die Folie beschreibt den Algorithmus nur in Worten („Wiederhole … Bis r = 0“). Die Umsetzung als do-while ist meine Übertragung.',
   idee: 'Was bleibt gleich, wenn du (a, b) durch (b, a mod b) ersetzt?',
-  konzept: 'Alle Teiler von a und b sind genau die Teiler von b und a mod b. Der Rest wird immer kleiner, also endet die Schleife.',
+  konzept: 'Die gemeinsamen Teiler von a und b sind genau die gemeinsamen Teiler von b und a mod b. Der Rest wird immer kleiner, also endet die Schleife.',
   pseudo: ['Wiederhole', '  r = Rest der ganzzahligen Division von a/b', '  a = b', '  b = r', 'Bis r = 0 ist', 'Gib a aus'],
 });
 
@@ -79,7 +79,7 @@ A.push({
   int i, s, max = int.MinValue, aktSum = ⟦0⟧;
   for (i=0; i<n; i++) {
     s = ⟦aktSum + a[i]⟧;               //@ Verlängern würde {s} ergeben.
-    if (⟦s > a[i]⟧) aktSum = s;        //@ Verlängern lohnt sich: {s} statt {a[i]}.|Neu anfangen ist besser: {a[i]} statt {s}.
+    if (⟦s > a[i]⟧) aktSum = s;        //@ Verlängern lohnt sich: {s} statt {a[i]}.|Verlängern bringt nicht mehr ({s}), also neu anfangen mit {a[i]}.
     else aktSum = ⟦a[i]⟧;
     if (aktSum > max) max = aktSum;    //@ Neues globales Maximum: {aktSum}.|Das globale Maximum bleibt {max}.
   } 
@@ -94,7 +94,7 @@ A.push({
   id: 'fib', name: 'Fibonacci iterativ', vl: 4, src: [[4, 16]], view: 'vars', zeit: 'Laufzeit Θ(n), Speicher Θ(1)',
   code: `int fib(int n) {
   int i=2,result=1,f1=1,f2=1;
-  while (⟦i<n⟧)          //@ i = {i} ist kleiner als n = {n}, weiter.|i = {i} hat n erreicht.
+  while (⟦i<n⟧)          //@ i = {i} ist kleiner als n = {n}, weiter.|i = {i} ist nicht kleiner als n = {n}: fertig.
   {
     i=i+1;
     result=⟦f1+f2⟧;      //@ Die {i}. Fibonacci-Zahl ist {result}.
@@ -116,7 +116,7 @@ A.push({
 }`,
   felder: [['n', 'n', 5]], driver: i => `int main() { int ergebnis = fib_rek(${i.n}); }`, tests: [1, 2, 3, 7, 12].map(n => ({ n })),
   idee: 'Für welche n kennst du das Ergebnis ohne Rechnen?',
-  konzept: 'Trivialfall n < 3 direkt beantworten, sonst fib(n−1) + fib(n−2). Beobachte im Stapel der Aufrufe, wie oft dasselbe berechnet wird.',
+  konzept: 'Trivialfall n < 3 direkt beantworten, sonst fib(n−1) + fib(n−2). Die Funktion ist für n ab 1 gedacht. Zur Laufzeit kommt je Aufruf noch Θ(1) dazu. O(2ⁿ) ist eine obere Schranke, genau sind es Θ(φⁿ) mit φ ≈ 1,618. Beobachte im Stapel der Aufrufe, wie oft dasselbe berechnet wird.',
   pseudo: ['Falls n < 3: gib 1 zurück', 'Sonst: gib fib(n−1) + fib(n−2) zurück'],
 });
 A.push({
@@ -163,7 +163,7 @@ A.push({
   felder: [['a', 'Folge', MTS]], driver: i => `int main() { ${arr('a', i.a)} int ergebnis = MaxTeilsum4(a,0,${i.a.length - 1}); }`, tests: mtsT,
   fix: 'Auf der Folie werden i und currVal im selben Block zweimal mit int deklariert. Das würde ein C++-Compiler ablehnen, deshalb steht beim zweiten Mal hier nur eine Zuweisung.',
   idee: 'Das Feld ist halbiert. Wo kann die beste Teilfolge liegen? Es gibt drei Möglichkeiten.',
-  konzept: 'Ganz links, ganz rechts oder über die Mitte. Für „über die Mitte“ läufst du von der Mitte aus nach links und nach rechts und merkst dir jeweils die beste Randsumme.',
+  konzept: 'Komplett in der linken Hälfte, komplett in der rechten Hälfte oder über die Mitte. Für „über die Mitte“ läufst du von der Mitte aus nach links und nach rechts und merkst dir jeweils die beste Randsumme.',
   pseudo: ['Falls nur ein Wert: gib ihn zurück', 'Divide: teile in zwei Teile', 'beste Randsumme links (von der Mitte nach links)', 'beste Randsumme rechts (von der Mitte nach rechts)', 'Conquer und Merge: Maximum aus links, rechts, Randsumme1 + Randsumme2'],
 });
 /* Matrix: Eingabe a = Feld von Zeilen */
@@ -251,7 +251,7 @@ A.push({
   felder: [['a', 'Folge', FOLGE]], driver: sorter(a => `BubbleSort(a,${a.length});`), tests: T5,
   fix: 'In dieser Vorlesung läuft die innere Schleife von hinten nach vorne: Das Minimum wandert nach links. Im Internet wandert meistens das Maximum nach rechts.',
   idee: 'Der kleinste Wert soll wie eine Blase nach vorne wandern. Von welcher Seite musst du anfangen?',
-  konzept: 'Von hinten nach vorne benachbarte Werte vergleichen und bei falscher Reihenfolge tauschen. Nach Durchlauf i steht der i-kleinste Wert richtig.',
+  konzept: 'Von hinten nach vorne benachbarte Werte vergleichen und bei falscher Reihenfolge tauschen. Nach dem Durchlauf mit i stehen die i+1 kleinsten Werte richtig, auf Index 0 bis i.',
   pseudo: ['Für i von 0 bis n−1', '  Für j von n−2 abwärts bis i', '    falls a[j] > a[j+1]: vertauschen'],
 });
 A.push({
@@ -354,7 +354,7 @@ A.push({
   int largest, left=⟦f+(root-f)*2+1⟧, right=⟦f+(root-f)*2+2⟧; //@ Knoten {root}: linker Nachfolger {left}, rechter Nachfolger {right}.
   if (⟦left<=l && a[left]>a[root]⟧) largest=left;  //@ Der linke Nachfolger ist größer.|Links gibt es nichts Größeres.
   else largest=root;
-  if (⟦right<=l && a[right]>a[largest]⟧) largest=right; //@ Der rechte Nachfolger ist noch größer.|Rechts gibt es nichts Größeres.
+  if (⟦right<=l && a[right]>a[largest]⟧) largest=right; //@ Der rechte Nachfolger ist größer als der bisher größte Wert.|Rechts gibt es nichts Größeres.
   if (⟦largest!=root⟧) {                           //@ Die Heap-Eigenschaft ist verletzt: tauschen.|Heap-Eigenschaft erfüllt, fertig.
     swap(a[root],a[largest]);                      //@ {a[root]} steigt auf, {a[largest]} sickert nach unten.
     Heapify(a,f,l,⟦largest⟧); }
@@ -362,7 +362,7 @@ A.push({
 
 void BuildHeap(int a[],int f,int l)
 {
-  int n=l-f+1;                //@ {n} Werte. Der letzte steht auf Index {l}. Gestartet wird bei seinem Vorgänger: f+(n-2)/2 = {f+(n-2)/2}.
+  int n=l-f+1;                //@ {n} Werte, der letzte auf Index {l}. Start bei f+(n-2)/2 = {f+(n-2)/2}, das ist ab zwei Werten der Vorgänger des letzten.
   for (int i=⟦f+(n-2)/2⟧;i>=f;i--) //@ Knoten {i} ist als Nächstes dran.|Alle Knoten sind durch: Das Feld ist jetzt ein Max-Heap.
     Heapify(a,f,l,i);         //#
 }
@@ -379,7 +379,7 @@ void HeapSort(int a[],int f,int l)
   felder: [['a', 'Folge', FOLGE]], driver: sorter(a => `HeapSort(a,0,${a.length - 1});`), tests: T5,
   fix: 'Der Heap startet bei Index 0: Nachfolger von i sind 2i+1 und 2i+2. Bücher, die bei 1 anfangen, rechnen mit 2i und 2i+1. BuildHeap beginnt beim Vorgänger des letzten Wertes, f+(n−2)/2.',
   idee: 'Wo steht im Max-Heap immer das größte Element, und wo gehört es im sortierten Feld hin?',
-  konzept: 'Heapify lässt einen Wert nach unten sickern, bis beide Nachfolger kleiner sind. BuildHeap ruft das von unten nach oben auf. Danach immer das Maximum ans Ende tauschen und den kleineren Heap reparieren.',
+  konzept: 'Heapify lässt einen Wert nach unten sickern, bis beide Nachfolger kleiner oder gleich sind oder es keine mehr gibt. BuildHeap ruft das von unten nach oben auf. Danach immer das Maximum ans Ende tauschen und den kleineren Heap reparieren.',
   pseudo: ['Heapify: größten Wert aus Wurzel, linkem und rechtem Nachfolger bestimmen', '  falls nicht die Wurzel: tauschen und dort weitermachen', 'BuildHeap: ab dem Vorgänger des letzten Wertes rückwärts Heapify', 'HeapSort: BuildHeap, dann für i von l bis f+1', '  a[f] und a[i] tauschen, Heapify auf f..i−1'],
 });
 A.push({
@@ -428,7 +428,7 @@ A.push({
   for (i=0;i<newn;i++) if (⟦bin[i]!=-1⟧) a[j++]=bin[i];
   delete [] bin; }`,
   felder: [['a', 'Folge (Werte ab 0)', FOLGE]], min: 0, rowsArr: 'bin', driver: sorter(a => `MapSort(a,${a.length},1.0);`), tests: [[5, 1, 6, 2, 3, 7], [1, 2, 3, 4], [9, 7, 5, 3, 1], [40, 2, 38, 1, 39], [5, 8, 8, 7]].map(a => ({ a })),
-  fix: 'Hier läuft es mit c = 1,0 wie im Folienbeispiel. −1 bedeutet „nicht belegt“, also keine negativen Werte eingeben. Sind alle Werte gleich, wird dist zu 0 und der Folien-Code scheitert.',
+  fix: 'Hier läuft es mit c = 1,0 wie im Folienbeispiel. −1 bedeutet „nicht belegt“, also keine negativen Werte eingeben. Sind alle Werte gleich, wird dist zu 0 und der Folien-Code scheitert in C++ (in Java geht es zufällig gut, weil NaN dort zu 0 wird). Θ(n) braucht etwas Luft, zum Beispiel c = 1,3: Mit c = 1,0 gibt es keine freien Plätze, und die Suche nach einer Lücke dauert bei zufälligen Zahlen immer länger, je mehr es sind.',
   idee: 'Bei gleichverteilten Zahlen kannst du ausrechnen, wo ein Wert ungefähr landet. Wie?',
   konzept: 'Position = (Wert − Minimum) / mittlerer Abstand. Ist sie besetzt, schiebst du wie bei Insertion Sort nach links oder rechts bis zur nächsten freien Stelle.',
   pseudo: ['bin mit n·c Plätzen anlegen, alles „leer“', 'min, max und dist bestimmen', 'Für jeden Wert: Position t berechnen', '  solange besetzt: nach links oder rechts ausweichen, dabei die Ordnung halten', '  einsetzen', 'bin ohne die leeren Plätze zurückkopieren'],
@@ -478,7 +478,7 @@ bool stack1::IsEmpty() {
 bool stack1::IsFull() {
   return (⟦tp >= size-1⟧ ? true : false);
 }`,
-  felder: [['ops', 'Ablauf (Zahl = push, p = pop, t = top)', '7 17 34 p t 5 p p']], quiet: ['IsEmpty', 'IsFull'],
+  felder: [['ops', 'Ablauf (Zahl = push, p = pop, t = top; bei leerem Stapel passiert bei p und t nichts)', '7 17 34 p t 5 p p']], quiet: ['IsEmpty', 'IsFull'],
   driver: ops('stack1', 's', '(5)', o => o === 'p' ? 'if (!s.IsEmpty()) cout<<s.pop()<<" ";' : o === 't' ? 'if (!s.IsEmpty()) cout<<s.top()<<" ";' : `s.push(${o | 0});`),
   tests: ['1 2 3 p p p', '4 p 5 t p', '1 2 3 4 5 6 p', '9 t t p p', '1 2 p 3 p p 4 t'].map(ops => ({ ops })),
   fix: 'Die else-Zweige („… Fehlerbehandlung …“) lässt die Folie offen, ich auch.',
@@ -532,7 +532,7 @@ object queue1::dequeue()
 object queue1::first_objekt() {
   if (!IsEmpty()) return o[first];
 }`,
-  felder: [['ops', 'Ablauf (Zahl = enqueue, d = dequeue)', '7 17 34 d 5 8 9 d d']],
+  felder: [['ops', 'Ablauf (Zahl = enqueue, d = dequeue; bei leerer Schlange passiert bei d nichts)', '7 17 34 d 5 8 9 d d']],
   driver: ops('queue1', 'q', '(5)', o => o === 'd' ? 'if (!q.IsEmpty()) cout<<q.dequeue()<<" ";' : `q.enqueue(${o | 0});`),
   tests: ['1 2 3 d d d', '1 2 3 4 5 6 d d', '1 d 2 d 3 d 4 d 5 d 6 d', '1 2 3 4 5 d 6 d d d d d', '9 d d 8 d', 'd 2 6 d'].map(ops => ({ ops })),
   fix: 'Die Fehlerbehandlung im else-Zweig lässt die Folie offen.',
@@ -783,10 +783,10 @@ void avltree1::Insert(avlelem1* &elem,object o) {
   } else {
     if (o <= elem->val) {                 //@ {o} ≤ {elem->val}: nach links.|{o} > {elem->val}: nach rechts.
       Insert(elem->left,o);
-      ⟦CheckRotationRight(elem)⟧; }       //@ Rückweg: Knoten {elem->val} ist geprüft.
+      ⟦CheckRotationRight(elem)⟧; }       //@ Rückweg: Dieser Teilbaum ist geprüft, oben steht {elem->val}.
     else {
       Insert(elem->right,o);
-      ⟦CheckRotationLeft(elem)⟧; } }      //@ Rückweg: Knoten {elem->val} ist geprüft.
+      ⟦CheckRotationLeft(elem)⟧; } }      //@ Rückweg: Dieser Teilbaum ist geprüft, oben steht {elem->val}.
 }`,
   felder: [['ops', 'Werte einfügen', '7 12 15 18 23 27 34']],
   driver: ops('avltree1', 't', '', o => `t.Insert(${o | 0}); t.Print();`),
@@ -851,7 +851,7 @@ A.push({
   felder: [['t', 'Text', 'EIN MUSTER P WIRD IN KEINEM TEXT GESUCHT, KEIN'], ['m', 'Muster', 'KEIN']], driver: text('BoyerMooreSearch'), tests: tT,
   fix: 'Die Folie ruft getIndex auf, definiert aber GetIndex. C++ unterscheidet das, darum steht hier überall GetIndex. Nach einem Treffer springt i um m weiter: Das Muster rückt nur um 1, überlappende Treffer werden also gefunden.',
   idee: 'Das Textzeichen kommt im Muster gar nicht vor. Wie weit darfst du dann schieben?',
-  konzept: 'Vergleiche das Muster von rechts nach links. shift(c) ist der Abstand des rechtesten c zum Musterende, oder m, wenn c fehlt. Würde der Shift das Muster nicht vorwärts bringen, nimm m−j.',
+  konzept: 'Vergleiche das Muster von rechts nach links. shift(c) ist der Abstand des rechtesten c zum Musterende, oder m, wenn c fehlt. Würde der Shift das Muster nicht vorwärts bringen, nimm m−j. Der Average Case Θ(n/m) gilt bei großem Alphabet und eher kurzem Muster: Bei wenigen verschiedenen Zeichen sind die Sprünge kleiner.',
   pseudo: ['shift: überall m, dann für jedes Musterzeichen m−i−1', 'i und j auf das Ende des Musters', 'Solange i < n', '  gleich: ganzes Muster erkannt? zählen, sonst i und j nach links', '  ungleich: i um max(m−j, shift) weiter, j wieder ans Musterende'],
 });
 

@@ -2,6 +2,8 @@
 <html lang="de"><head><meta charset="utf-8">
 <title>AD Algorithmen-Labor</title>
 <meta name="description" content="Interaktive Lernseite zu Algorithmen und Datenstrukturen: Abläufe ansehen, Lücken füllen, selbst coden, in C++ und Java.">
+<script>/* Hell oder Dunkel vor dem ersten Zeichnen setzen, sonst blitzt die Seite auf. Ohne eigene Wahl folgt sie dem Gerät. */
+try { const t = JSON.parse(localStorage.getItem('ad-labor') || '{}').einstellung; if (t && /^(light|dark)$/.test(t.thema)) document.documentElement.dataset.thema = t.thema; } catch { /* ohne Speicher */ }</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Red Hat Display";src:url(fonts/red-hat-display-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap}
@@ -9,9 +11,9 @@
 @font-face{font-family:"Red Hat Mono";src:url(fonts/red-hat-mono-latin-wght-normal.woff2) format("woff2");font-weight:300 700;font-display:swap}
 [hidden]{display:none!important}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1220);--ink:light-dark(#10162a,#eaeefb);--mut:light-dark(#525b74,#a4aec9);--line:light-dark(#cfd6e6,#2b3654);--soft:light-dark(#edf1fa,#161f36);
---stage:light-dark(#0b3d91,#0a2c6b);--s2:light-dark(#0a3177,#08204f);--on:#fff;--dim:#a9c0ee;--bar:#7fb0ff;--hot:#ff5c8a;--hotink:#2a0010;--act:light-dark(#0b3d91,#8fb6ff);--actink:light-dark(#fff,#08152f);--mark:light-dark(#ffe0ea,#53203a);--ok:light-dark(#0b6b4a,#6fdcb0);--bad:light-dark(#b3123f,#ff8fae);
+--stage:light-dark(#0b3d91,#142347);--s2:light-dark(#0a3177,#0a1229);--on:#fff;--dim:#a9c0ee;--bar:#7fb0ff;--hot:#ff5c8a;--hotink:#2a0010;--act:light-dark(#0b3d91,#8fb6ff);--actink:light-dark(#fff,#08152f);--mark:light-dark(#ffe0ea,#53203a);--ok:light-dark(#0b6b4a,#6fdcb0);--bad:light-dark(#b3123f,#ff8fae);
 --mono:"Red Hat Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root[data-thema=light]{color-scheme:light}:root[data-thema=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
@@ -23,6 +25,7 @@ button:disabled{opacity:.4;cursor:default}
 .wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
 header{padding-block:18px 14px}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+#thema{display:flex;align-items:center;gap:8px}#thema svg{width:17px;height:17px;margin:0}#thema,#wdh{font-weight:600;white-space:nowrap}#wdh{background:var(--act);color:var(--actink);border-color:var(--act)}
 .pick{display:flex;gap:8px;flex:1 1 340px;max-width:560px}.pick select{flex:1}
 main{background:var(--stage);color:var(--on)}
 main .wrap{padding-block:22px 28px}
@@ -75,7 +78,7 @@ svg.buehne{max-width:none;margin:0 auto;flex:none;overflow:visible}
 .loch rect,.loch circle{fill:none;stroke:#7fb0ff;stroke-width:1.5;stroke-dasharray:4 4}.ziel rect{stroke:#ffd84d;stroke-width:3}.boden rect,.holz rect{fill:#5f8ad8}
 .text text{fill:#fff;font-size:14px}.text.idx text{fill:var(--dim);font-size:13px}.text.winzig text{fill:var(--dim);font-size:11px}.text.klein text{fill:#cfe0ff;font-size:14px}.text.links text{text-anchor:start}.text.gut text{fill:#8ff0bd}.text.ptr text{fill:#ffb3c8}.text.rolle text,.text.idx text{paint-order:stroke;stroke:var(--s2);stroke-width:4px}.text.halb1 text{fill:#d3bdff}.text.halb2 text{fill:#ffb27d}.text.ptr2 text{fill:#ffe48a}
 .text.rechts text{text-anchor:end}
-.erledigt{--f:#2459b8!important;--t:#fff!important}.offen rect,i.offen{fill:none;background:none;stroke:#4a72bd;stroke-width:1;stroke-dasharray:3 3}i.offen{outline:1px dashed #7fb0ff}.offen .in{fill:var(--dim)}.leise rect{fill:none;stroke:#7fb0ff;stroke-width:1.5}.leise .in{fill:#fff}.blass rect{fill:none;stroke:#4a72bd;stroke-width:1.5}.blass .in{fill:var(--dim)}.wartet{--f:#ffe9a3!important;--t:#3d2e00!important}.umriss rect{fill:none;stroke:#5fdc9b;stroke-width:3.5}i.umriss{background:none;outline:3px solid #5fdc9b;outline-offset:-3px}
+.erledigt{--f:#2459b8!important;--t:#fff!important}.it.erledigt rect{stroke:#5f8ad8}.offen rect,i.offen{fill:none;background:none;stroke:#6a93de;stroke-width:1;stroke-dasharray:3 3}i.offen{outline:1px dashed #7fb0ff}.offen .in{fill:var(--dim)}.leise rect{fill:none;stroke:#7fb0ff;stroke-width:1.5}.leise .in{fill:#fff}.blass rect{fill:none;stroke:#6a93de;stroke-width:1.5}.blass .in{fill:var(--dim)}.wartet{--f:#ffe9a3!important;--t:#3d2e00!important}.umriss rect{fill:none;stroke:#5fdc9b;stroke-width:3.5}i.umriss{background:none;outline:3px solid #5fdc9b;outline-offset:-3px}
 line.it{stroke:#7fb0ff;stroke-width:2}line.kurve{stroke:#7fb0ff;stroke-width:2.5}line.kurve.an{stroke:#ffd84d;stroke-width:3.5}line.treppe{stroke:#5fdc9b;stroke-width:2.5}line.trenner{stroke:#ff9fbd;stroke-width:1.5;stroke-dasharray:4 4}line.schnitt{stroke:#fff;stroke-width:2;stroke-dasharray:6 4}line.pfeil{marker-end:url(#pf)}.geist .in{fill:#fff!important}line.achse{stroke:#5f8ad8}line.bereich{stroke:#ffe48a;stroke-width:4}line.best{stroke:#5fdc9b;stroke-width:4}.geist{opacity:.25}
 form{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:end}
 form label{flex:1 1 150px;font-size:14px;color:var(--dim)}
@@ -87,7 +90,7 @@ form button{background:none;border-color:#5f8ad8;color:#fff}
 .code div{padding-right:16px;white-space:pre;width:max-content;min-width:100%}
 .code div::before{content:attr(data-n);display:inline-block;width:38px;padding-right:12px;text-align:right;color:var(--mut);opacity:.7}
 .code .on{background:var(--mark);box-shadow:inset 4px 0 var(--hot)}
-.code .weg{opacity:.38}.code .warte{background:light-dark(#fff3c4,#453a12);box-shadow:inset 4px 0 #e0a800}
+.code .weg{opacity:.5}.code .warte{background:light-dark(#fff3c4,#453a12);box-shadow:inset 4px 0 #e0a800}
 .kette{border-top:1px solid var(--line);padding:12px 16px 14px;font-size:14px}.kette h3{margin:0 0 6px;font-size:15px}.kette ol{list-style:none;margin:0;padding:0}.kette li{padding:4px 8px 4px 10px;margin-left:calc(var(--e)*14px);border-left:3px solid #e0a800}.kette li span{color:var(--mut)}.kette code{font:500 13px var(--mono)}.kette .jetzt{border-color:var(--hot);background:var(--mark)}.kette .jetzt code{font-weight:700}.kette .jetzt span{color:inherit}.kette p{margin:8px 0 0;color:var(--mut);font-size:13px}
 .say .ruf{color:#ffe48a}.say .ret{color:#8ff0bd}
 .fassung{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px}.fassung[hidden]{display:none}.wahl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.wahl>span{font-size:14px;color:var(--dim)}.wahl .tabs{flex-wrap:wrap;width:auto}.wahl button{white-space:nowrap}.ops{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ops b{flex:1 1 100%;font-size:15px}.ops [aria-pressed=true]{background:#fff;color:#0b2c6b}.gruppe{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:6px 14px;align-items:center}.gruppe>span{font-size:14px;color:var(--dim)}.gruppe>div{display:flex;flex-wrap:wrap;gap:8px}.gruppe button{text-align:left;padding-block:6px}form a{color:#ffe48a}form code{font:600 14px var(--mono);color:#fff}.hilfe{flex:1 1 100%;margin:0;font-size:14px;color:var(--dim)}
@@ -99,12 +102,14 @@ details>summary{cursor:pointer;font-weight:600;padding:5px 0;width:fit-content}.
 .reihe{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.reihe span{width:74px;font-size:14px;color:var(--dim)}.reihe b{font:600 15px/1.5 var(--mono);padding:2px 8px;border-radius:6px;background:var(--stage)}.reihe i{font-style:normal;font-size:.8em}.reihe .z0{background:#ffd84d;color:#3d2e00}.reihe .z1{background:#8fe3f5;color:#06283a}.reihe .z2{background:#ff9fbd;color:#4a0018}.reihe .z3{background:#c9b6ff;color:#24124f}
 .info .ganz{grid-column:1/-1;container-type:inline-size;scroll-margin-top:16px}.tafel{margin-top:12px}.tafel table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.45}.tafel th,.tafel td{text-align:left;vertical-align:top;padding:9px 18px 9px 0;border-top:1px solid var(--line);font-weight:400}.tafel thead th{border:0;padding-top:0}.tafel small{display:block;font-size:14px;color:var(--mut)}.tafel td{width:19%}
 .code .err{background:var(--mark);box-shadow:inset 4px 0 var(--bad)}
-.code .giv{opacity:.62}
+.code .giv{opacity:.82}
 .code em{font-style:normal;color:var(--mut)}.code strong{font-weight:600;color:var(--act)}
 .lang{background:var(--stage)}
 .form{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--line)}.form button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0;color:var(--mut);font-weight:600}.form button[aria-pressed=true]{color:var(--ink);border-color:var(--act)}
 .b11{padding:10px 16px 0;color:var(--mut);font-size:15px}.lose{margin-top:10px}
 .gap{font:600 16px var(--mono);border:0;border-bottom:2px solid var(--act);background:var(--soft);height:30px;padding:0 5px;border-radius:4px 4px 0 0}
+.tipp{display:inline-grid;place-items:center;position:relative;width:20px;height:20px;min-height:0;padding:0;margin:0 3px 0 4px;border:1.5px solid var(--act);border-radius:50%;background:none;color:var(--act);font:600 13px/1 "Red Hat Text",system-ui,sans-serif;vertical-align:middle}.tipp::after{content:"";position:absolute;inset:-9px -5px}.tipp[aria-expanded=true]{background:var(--act);color:var(--actink)}
+#tipp{position:fixed;z-index:9;max-width:min(360px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 13px;font-size:15px;line-height:1.45;box-shadow:0 4px 18px #0006}
 .gap.ok{border-color:var(--ok);color:var(--ok)}.gap.no{border-color:var(--bad);color:var(--bad)}
 textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg);padding:14px 16px;font:400 16px/1.55 var(--mono);resize:vertical;white-space:pre;overflow:auto;tab-size:2}
 .act{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
@@ -133,11 +138,12 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 .sm{color:var(--mut);font-size:15px}
 @container(max-width:640px){.paar{grid-template-columns:minmax(0,1fr)}.reihe span{width:100%}.tafel thead{display:none}.tafel tr{display:block;border-top:1px solid var(--line);padding:9px 0}.tafel tbody th,.tafel td{display:block;width:auto;border:0;padding:1px 0}.tafel td:empty{display:none}.tafel td::before{content:attr(data-t) ": ";color:var(--mut)}}
 @media(max-width:860px){.gruppe{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.code{max-height:46vh}.view{min-height:200px}}
-@media(max-width:560px){.breit .ctl{position:static}.bars{gap:3px}.bars>div{font-size:13px}.bars b{font-size:13px;overflow-wrap:anywhere}.way li{grid-template-columns:36px minmax(0,1fr)}.dots{grid-column:1/-1;padding-bottom:10px}.dots button{padding:0 10px}.anders{padding:10px 12px;font-size:15px}.wahl .tabs button{padding:0 9px;font-size:14px;flex:1 1 auto;min-width:fit-content}.karten article{padding:14px}.tabs{width:100%}.tabs button{flex:1;padding:0 6px}.tempo{width:100%;margin:0}.ctl>button{padding:0 11px}.ctl .go{min-width:98px}.breit .say{font-size:18px;min-height:62px}.breit .view{min-height:270px}header{padding-block:10px}header .wrap{gap:8px 12px}header h2{font-size:19px;flex:1}.lang{width:auto!important}.lang button{padding:0 14px!important}main .wrap{padding-block:14px 22px}.top{margin-bottom:8px}.top p{font-size:14px}.view{padding:12px}}
+@media(max-width:560px){.breit .ctl{position:static}.bars{gap:3px}.bars>div{font-size:13px}.bars b{font-size:13px;overflow-wrap:anywhere}.way li{grid-template-columns:36px minmax(0,1fr)}.dots{grid-column:1/-1;padding-bottom:10px}.dots button{padding:0 10px}.anders{padding:10px 12px;font-size:15px}.wahl .tabs button{padding:0 9px;font-size:14px;flex:1 1 auto;min-width:fit-content}.karten article{padding:14px}.tabs{width:100%}.tabs button{flex:1;padding:0 6px}.tempo{width:100%;margin:0}.ctl>button{padding:0 11px}.ctl .go{min-width:98px}.breit .say{font-size:18px;min-height:62px}.breit .view{min-height:270px}header{padding-block:10px}header .wrap{gap:8px 12px}header h2{font-size:19px;flex:1}#thema{padding:0 13px}#thema span{display:none}.lang{width:auto!important}.lang button{padding:0 14px!important}main .wrap{padding-block:14px 22px}.top{margin-bottom:8px}.top p{font-size:14px}.view{padding:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><div class="wrap"><h2>AD Algorithmen-Labor</h2>
 <div class="tabs lang" role="group" aria-label="Programmiersprache"><button id="l-cpp">C++</button><button id="l-java">Java</button></div>
+<button id="thema"></button><button id="wdh" hidden></button>
 <div class="pick"><button id="prev" aria-label="Vorheriger Algorithmus">←</button><select id="algo" aria-label="Algorithmus wählen"></select><button id="next" aria-label="Nächster Algorithmus">→</button></div></div></header>
 <main><div class="wrap">
 <div class="top"><div><h1 id="name"></h1><p id="zeit"></p></div>
@@ -157,9 +163,10 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 <section class="info"><div class="wrap cols" id="info"></div></section>
 <section class="klausur" id="klausurteil" hidden><div class="wrap"><h2>Aufgaben aus Klausur und Übung</h2><p class="sm" id="klausurhinweis"></p><div class="karten" id="aufgaben"></div></div></section>
 <section class="way"><div class="wrap"><h2>Lernweg in Vorlesungsreihenfolge</h2>
-<p class="sm" style="margin-top:8px;max-width:70ch">Pro Algorithmus: erst den Ablauf ansehen, bei Fragen „Zeile für Zeile“ nachschauen, dann die Lücken füllen, dann mit leerem Editor selbst schreiben. Die Haken setzen sich von selbst, wenn der Ablauf bis zum Ende gelaufen ist, alle Lücken stimmen oder alle Tests grün sind.</p>
+<p class="sm" style="margin-top:8px;max-width:70ch">Pro Algorithmus: erst den Ablauf ansehen, bei Fragen „Zeile für Zeile“ nachschauen, dann die Lücken füllen, dann mit leerem Editor selbst schreiben. Die Haken setzen sich von selbst, wenn der Ablauf bis zum Ende gelaufen ist, alle Lücken stimmen oder dein Code alle Tests mit demselben Verfahren besteht.</p>
 <p class="sm" style="margin-top:8px;max-width:70ch">Du kannst jeden Punkt auch selbst anklicken, zum Beispiel wenn du etwas auf Papier geübt hast. Ein zweiter Klick nimmt den Haken wieder weg. Lücken und eigener Code zählen für C++ und Java getrennt. Dein Stand wird in diesem Browser gespeichert und ist nach dem Schließen noch da, auf anderen Geräten aber nicht.</p>
 <div class="stand" id="stand"></div>
 <ol id="way"></ol></div></section>
-<script src="engine.js"></script><script src="algos.js"></script><script src="algos-java.js"></script><script src="heap.js"></script><script src="varianten.js"></script><script src="graphs.js"></script><script src="graph-code.js"></script><script src="szenen.js"></script><script src="teilsummen.js"></script><script src="klausuren.js"></script><script src="app.js"></script>
+<div id="tipp" role="tooltip" hidden></div>
+<script src="engine.js"></script><script src="algos.js"></script><script src="algos-java.js"></script><script src="heap.js"></script><script src="varianten.js"></script><script src="graphs.js"></script><script src="graph-code.js"></script><script src="szenen.js"></script><script src="teilsummen.js"></script><script src="floyd.js"></script><script src="klausuren.js"></script><script src="pruefung.js"></script><script src="hinweise.js"></script><script src="wiederholung.js"></script><script src="app.js"></script>
 </body></html>

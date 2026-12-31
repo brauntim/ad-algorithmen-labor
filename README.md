@@ -7,13 +7,16 @@ Zum Ausprobieren: https://brauntim.github.io/ad-algorithmen-labor/
 ## Was die Seite kann
 
 - **Ansehen:** Der Ablauf läuft als Animation durch, auf Wunsch Zeile für Zeile mit Code, Erklärung und Aufrufkette. Bei der maximalen Teilsumme zeigt jede der vier Fassungen ihre eigene Grafik, dazu kommt die Suche nach dem besten Rechteck in einer Matrix.
-- **Lücken:** Wichtige Stellen im Code selbst ausfüllen.
+- **Lücken:** Wichtige Stellen im Code selbst ausfüllen, mit einem Hinweis zu jeder Lücke.
 - **Selbst coden:** Code im Browser schreiben und gegen Tests laufen lassen, mit Hinweisen in vier Stufen.
+- **Strenge Wertung:** Ein richtiges Ergebnis reicht nicht, der Ablauf muss dem gezeigten Verfahren entsprechen. Andere Schreibweisen zählen, wenn sie dasselbe tun. Wenn etwas nicht zählt, steht der Grund dabei.
+- **Wiederholung:** Was falsch war, kommt nach 1, 3 und 7 Tagen wieder, höchstens zehn Aufgaben am Tag.
+- **Hell und dunkel:** Folgt dem Gerät oder der eigenen Wahl.
 - **Fassungen:** Sortierverfahren auf- oder absteigend und in verschiedenen Bauweisen, Max-Heap oder Min-Heap. Neben der Grafik steht, welche Zeilen anders sind als auf der Folie, was das bewirkt und ob das Verfahren stabil bleibt.
 - **Aufgaben mit Lösung:** Über 60 Aufgaben aus alten Klausuren und Übungsblättern, ein Teil davon lässt sich direkt im Labor abspielen.
 - **Lernweg:** Fortschritt je Algorithmus, automatisch oder von Hand abgehakt.
 
-Enthalten sind maximale Teilsumme, Sortierverfahren, Heap-Operationen, Rekursion, Stapel, Schlange, Liste, Suchbaum, AVL-Baum, Textsuche und Graphalgorithmen. BFS, DFS und topologische Sortierung gibt es bewusst nur als Pseudocode.
+Enthalten sind maximale Teilsumme, Sortierverfahren, Heap-Operationen, Rekursion, Stapel, Schlange, Liste, Suchbaum, AVL-Baum, Textsuche und Graphalgorithmen. Floyd-Warshall ist eine Ergänzung, der Code dazu stammt nicht aus der Vorlesung. BFS, DFS und topologische Sortierung gibt es bewusst nur als Pseudocode.
 
 ## Was die Kennzeichen bedeuten
 
@@ -37,8 +40,12 @@ Enthalten sind maximale Teilsumme, Sortierverfahren, Heap-Operationen, Rekursion
 | `algos.js`, `algos-java.js` | Lektionen in C++ und Java |
 | `heap.js`, `varianten.js` | Heap-Operationen und weitere Fassungen der Sortierverfahren, jeweils mit Herkunft |
 | `graphs.js`, `graph-code.js` | Graphalgorithmen als Pseudocode und als Code |
+| `floyd.js` | Floyd-Warshall (Ergänzung) |
 | `szenen.js`, `teilsummen.js` | Grafiken (SVG), `teilsummen.js` für die maximale Teilsumme in 1D und 2D |
 | `klausuren.js` | Aufgaben aus Klausur und Übung mit Lösung |
+| `pruefung.js` | Wertung von Lücken und eigenem Code: vergleicht den Ablauf, nicht nur das Ergebnis |
+| `hinweise.js` | Hinweis zu jeder Lücke |
+| `wiederholung.js` | Termine für die Wiederholung |
 | `app.js`, `index.html` | Oberfläche |
 | `tests/` | Automatische Prüfungen |
 
@@ -49,12 +56,13 @@ node tests/test.js
 node tests/echt.js   # Gegenprobe mit g++ und Java
 ```
 
-Braucht nur Node.js und dauert etwa 10 Sekunden. Geprüft wird unter anderem:
+`test.js` braucht nur Node.js und dauert etwa eine Minute, `echt.js` braucht zusätzlich `g++` und `java`. Geprüft wird unter anderem:
 
 - **Interpreter:** Ergebnisse, Fehlermeldungen und das Zählen der Vergleiche.
 - **Lektionen:** Jede Fassung läuft ohne Fehler, C++ und Java liefern dasselbe, Sortierverfahren sortieren richtig, und die Angabe „stabil“ oder „nicht stabil“ stimmt für alle kurzen Folgen.
 - **Bilder:** Alle Bilder lassen sich in Computer- und Handybreite zeichnen, und nichts liegt außerhalb der Bühne.
 - **Aufgaben:** Die Zahlen in den Lösungen werden nachgerechnet, abgedruckte Funktionen laufen gegen Zufallsfälle.
+- **Strenge Wertung:** Falsche und nur zufällig passende Eingaben fallen durch, gleichwertige Schreibweisen zählen.
 
 ## Datenschutz
 

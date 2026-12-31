@@ -18,7 +18,7 @@ const G2 = { n: 9, dir: true, pos: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 
 const G3 = { n: 9, dir: false, pos: [[0, 1], [.7, 0], [1.2, 1], [1.7, 0], [2.7, 0], [3.4, 1], [2.7, 2], [1.7, 2], [.7, 2]],
   E: [[7, 8, 1], [2, 3, 2], [6, 7, 2], [0, 1, 4], [3, 6, 4], [2, 7, 6], [3, 4, 7], [2, 8, 7], [1, 3, 8], [0, 8, 8], [4, 5, 9], [5, 6, 10], [1, 8, 11], [4, 6, 14]] };
 const G4 = { n: 5, dir: true, s: true, pos: [[0, 1], [1, 0], [2.4, 0], [1, 2], [2.4, 2]], E: [[0, 1, 3], [0, 3, 5], [1, 2, 6], [1, 3, 1], [3, 1, 1], [3, 2, 4], [3, 4, 6], [2, 4, 1], [4, 2, 7], [4, 0, 3]] };
-const G5 = { n: 5, dir: true, s: true, pos: [[0, 1], [1, 0], [2.4, 0], [1, 2], [2.4, 2]], E: [[1, 2, 5], [1, 3, 8], [1, 4, -4], [2, 1, -2], [3, 2, -3], [3, 4, 9], [4, 2, 7], [4, 0, 2], [0, 1, 6], [0, 3, 7]] };
+const G5 = { n: 5, dir: true, s: true, pos: [[0, 1], [1, 0], [2.4, 0], [1, 2], [2.4, 2]], E: [[1, 2, 5], [1, 3, 8], [1, 4, -4, .25], [2, 1, -2], [3, 2, -3, .25], [3, 4, 9], [4, 2, 7], [4, 0, 2, .2], [0, 1, 6], [0, 3, 7]] };
 
 const B = [];
 B.push({
@@ -51,7 +51,7 @@ B.push({
     return { dist, pred, order };
   },
   idee: 'Warum eine Schlange und kein Stapel?',
-  konzept: 'Erst alle Nachbarn, dann deren Nachbarn. Weiß: nicht erfasst, grau: gesehen und in der Schlange, schwarz: verarbeitet. Bei mehreren Möglichkeiten zuerst der Knoten mit der kleinsten Nummer.',
+  konzept: 'Erst alle Nachbarn, dann deren Nachbarn. Weiß: nicht erfasst, grau: gesehen, wartet in der Schlange oder wird gerade bearbeitet, schwarz: verarbeitet. Bei mehreren Möglichkeiten zuerst der Knoten mit der kleinsten Nummer.',
 });
 const dfs = (g, st, topo) => {
   const A = adj(g.n, g.E, g.dir), col = Array(g.n).fill(0), a = Array(g.n).fill(0), b = Array(g.n).fill(0), pred = Array(g.n).fill(null), tree = [], order = [], list = []; let time = 0;
@@ -230,7 +230,7 @@ B.push({
       snaps.push([d.map(z).join(','), pred.map(N).join(',')]);
     }
     it = g.n - 1; g.E.forEach(([u, v, w]) => { if (d[v] > d[u] + w) s(11, 'Negativer Zyklus!', { e: [u, v] }); });
-    s(10, 'Keine Kante lässt sich noch verbessern: kein negativer Zyklus, alle Wege sind berechnet.');
+    s(10, 'Keine Kante lässt sich noch verbessern: kein negativer Zyklus, der von s aus erreichbar ist. Alle Wege sind berechnet.');
     return { d, pred, snaps };
   },
   fix: 'Die Kantenreihenfolge ist die von der Folie. Mit einer anderen Reihenfolge sehen die Zwischenstände anders aus, das Endergebnis bleibt gleich.',

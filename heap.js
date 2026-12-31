@@ -4,7 +4,7 @@
    Ihr Code hier ist von mir und als solcher gekennzeichnet, siehe `woher`. Marken wie in algos.js. */
 (function (root) {
 const sort = root.ALGOS.find(a => a.id === 'heap-sort'), roh = { cpp: sort, java: sort.java };
-const klein = s => s.replace(/largest/g, 'smallest').replace(/>(a\[(root|smallest)\])/g, '<$1').replace(/größer/g, 'kleiner').replace(/Größeres/g, 'Kleineres').replace(/Maximum/g, 'Minimum').replace(/Max-Heap/g, 'Min-Heap');
+const klein = s => s.replace(/largest/g, 'smallest').replace(/>(a\[(root|smallest)\])/g, '<$1').replace(/größer/g, 'kleiner').replace(/größte/g, 'kleinste').replace(/Größeres/g, 'Kleineres').replace(/Maximum/g, 'Minimum').replace(/Max-Heap/g, 'Min-Heap');
 const lektion = (a, j) => { root.fertig(a); a.java = Object.assign(Object.create(a), { lang: 'java', end: '' }, j); root.fertig(a.java); return a; };
 
 /* ---------------- Heap Sort mit Min-Heap ---------------- */
@@ -13,7 +13,7 @@ const sortMin = lektion({
   id: 'heap-sort-min', von: 'heap-sort', art: 'text', herkunft: 'Folien-Code, auf Min-Heap umgedreht', code: klein(roh.cpp.code),
   fix: 'V8 S. 13 erklärt beide Heaps, Code gibt es aber nur für den Max-Heap. Für den Min-Heap habe ich in Heapify die zwei Wertvergleiche von > auf < gedreht und largest in smallest umbenannt. Der Rest ist gleich. Weil jetzt immer das Minimum nach hinten kommt, ist das Ergebnis absteigend sortiert.',
   idee: 'Wo steht im Min-Heap immer das kleinste Element, und wohin tauscht HeapSort es?',
-  konzept: 'Heapify lässt einen Wert nach unten sickern, bis beide Nachfolger größer oder gleich sind. BuildHeap ruft das von unten nach oben auf. Danach immer das Minimum ans Ende tauschen und den kleineren Heap reparieren.',
+  konzept: 'Heapify lässt einen Wert nach unten sickern, bis beide Nachfolger größer oder gleich sind oder es keine mehr gibt. BuildHeap ruft das von unten nach oben auf. Danach immer das Minimum ans Ende tauschen und den kleineren Heap reparieren.',
   pseudo: ['Heapify: kleinsten Wert aus Wurzel, linkem und rechtem Nachfolger bestimmen', '  falls nicht die Wurzel: tauschen und dort weitermachen', 'BuildHeap: ab dem Vorgänger des letzten Wertes rückwärts Heapify', 'HeapSort: BuildHeap, dann für i von l bis f+1', '  a[f] und a[i] tauschen, Heapify auf f..i−1'],
 }, { given: roh.java.given, code: klein(roh.java.code), jdiff: roh.java.jdiff, driver: roh.java.driver });
 

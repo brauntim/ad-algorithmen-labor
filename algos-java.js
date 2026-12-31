@@ -48,7 +48,7 @@ const J = {
   int i, s, max = Integer.MIN_VALUE, aktSum = ⟦0⟧;
   for (i=0; i<n; i++) {
     s = ⟦aktSum + a[i]⟧;               //@ Verlängern würde {s} ergeben.
-    if (⟦s > a[i]⟧) aktSum = s;        //@ Verlängern lohnt sich: {s} statt {a[i]}.|Neu anfangen ist besser: {a[i]} statt {s}.
+    if (⟦s > a[i]⟧) aktSum = s;        //@ Verlängern lohnt sich: {s} statt {a[i]}.|Verlängern bringt nicht mehr ({s}), also neu anfangen mit {a[i]}.
     else aktSum = ⟦a[i]⟧;
     if (aktSum > max) max = aktSum;    //@ Neues globales Maximum: {aktSum}.|Das globale Maximum bleibt {max}.
   }
@@ -57,7 +57,7 @@ const J = {
 
 'fib': { code: `static int fib(int n) {
   int i=2,result=1,f1=1,f2=1;
-  while (⟦i<n⟧)          //@ i = {i} ist kleiner als n = {n}, weiter.|i = {i} hat n erreicht.
+  while (⟦i<n⟧)          //@ i = {i} ist kleiner als n = {n}, weiter.|i = {i} ist nicht kleiner als n = {n}: fertig.
   {
     i=i+1;
     result=⟦f1+f2⟧;      //@ Die {i}. Fibonacci-Zahl ist {result}.
@@ -241,7 +241,7 @@ static void MergeSort(int[] a, int f, int l)
   int largest, left=⟦f+(root-f)*2+1⟧, right=⟦f+(root-f)*2+2⟧; //@ Knoten {root}: linker Nachfolger {left}, rechter Nachfolger {right}.
   if (⟦left<=l && a[left]>a[root]⟧) largest=left;  //@ Der linke Nachfolger ist größer.|Links gibt es nichts Größeres.
   else largest=root;
-  if (⟦right<=l && a[right]>a[largest]⟧) largest=right; //@ Der rechte Nachfolger ist noch größer.|Rechts gibt es nichts Größeres.
+  if (⟦right<=l && a[right]>a[largest]⟧) largest=right; //@ Der rechte Nachfolger ist größer als der bisher größte Wert.|Rechts gibt es nichts Größeres.
   if (⟦largest!=root⟧) {                           //@ Die Heap-Eigenschaft ist verletzt: tauschen.|Heap-Eigenschaft erfüllt, fertig.
     swap(a,root,largest);                          //@ {a[root]} steigt auf, {a[largest]} sickert nach unten.
     Heapify(a,f,l,⟦largest⟧); }
@@ -249,7 +249,7 @@ static void MergeSort(int[] a, int f, int l)
 
 static void BuildHeap(int[] a, int f, int l)
 {
-  int n=l-f+1;                //@ {n} Werte. Der letzte steht auf Index {l}. Gestartet wird bei seinem Vorgänger: f+(n-2)/2 = {f+(n-2)/2}.
+  int n=l-f+1;                //@ {n} Werte, der letzte auf Index {l}. Start bei f+(n-2)/2 = {f+(n-2)/2}, das ist ab zwei Werten der Vorgänger des letzten.
   for (int i=⟦f+(n-2)/2⟧;i>=f;i--) //@ Knoten {i} ist als Nächstes dran.|Alle Knoten sind durch: Das Feld ist jetzt ein Max-Heap.
     Heapify(a,f,l,i);         //#
 }
