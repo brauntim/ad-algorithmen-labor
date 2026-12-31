@@ -300,7 +300,7 @@ const norm = s => A.graph ? s.replace(/\s+/g, '').replace(/;$/, '').replace(/−
 function gapView() {
   let n = 0; const saved = st(A.id)[gapKey()] || [], g = gaps(), off = A.givenLines || 0, neu = neueZeilen();
   const giv = A.given ? (A.given + '\n').split('\n').map((l, i) => `<div data-n="${i + 1}" class="giv">${paint(l)}</div>`).join('') : '';
-  return `${neu.size ? '<p class="codeleg"><i></i> anders als auf der Folie</p>' : ''}<div class="code" aria-label="Code mit Lücken">${giv}${A.gapCode.split('\n').map((l, i) => `<div data-n="${off + i + 1}" class="${neu.has(off + i + 1) ? 'neuz' : ''}">${l.split(/⟦[^⟧]*⟧/).map(paint).reduce((a, b) => { const k = n++; return `${a}<input class="gap" id="gap-${k}" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(4, g[k][0].length + 2)}ch" value="${esc(saved[k] || '')}"><button type="button" class="tipp" data-tipp="${k}" aria-label="Hinweis zu Lücke ${k + 1}" aria-expanded="false">i</button>${b}`; })}</div>`).join('')}${A.end ? `<div class="giv">${A.end}</div>` : ''}</div>
+  return `${neu.size ? '<p class="codeleg"><i></i> anders als auf der Folie</p>' : ''}<div class="code" aria-label="Code mit Lücken">${giv}${A.gapCode.split('\n').map((l, i) => `<div data-n="${off + i + 1}" class="${neu.has(off + i + 1) ? 'neuz' : ''}">${l.split(/⟦[^⟧]*⟧/).map(paint).reduce((a, b) => { const k = n++; return `${a}<input class="gap" id="gap-${k}" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(4, g[k][0].length + 2)}ch" value="${esc(saved[k] || '')}"><span class="ecke"><button type="button" class="tipp" data-tipp="${k}" aria-label="Hinweis zu Lücke ${k + 1}" aria-expanded="false">i</button></span>${b}`; })}</div>`).join('')}${A.end ? `<div class="giv">${A.end}</div>` : ''}</div>
   <div class="act"><button class="go" id="check">Lücken prüfen</button><button id="solve">Lösung einer Lücke zeigen</button><button id="clear">Leeren</button></div><div class="res" id="res" role="status"></div>`;
 }
 const VORLAGE = () => A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie';
@@ -352,7 +352,7 @@ $('wdh').onclick = () => {
   const N = L.filter(y => y.id === x.id && y.k.startsWith(o.art + ':')).map(y => +y.k.split(':')[1]).sort((p, q) => p - q); N.forEach(k => { const e = $('gap-' + k); e.value = ''; e.dispatchEvent(new Event('input')); });
   const e = $('gap-' + N[0]); $('panel').scrollIntoView({ block: 'start' }); e.focus({ preventScroll: true }); $('res').textContent = N.length > 1 ? `Heute dran: Lücken ${N.map(k => k + 1).join(', ').replace(/, (?=[^,]*$)/, ' und ')}.` : `Heute dran: Lücke ${N[0] + 1}.`;
 };
-/* ---------- Hinweis je Lücke: Maus darüber, Antippen oder Tastatur-Fokus öffnet, Esc oder Tippen daneben schließt ---------- */
+/* ---------- Hinweis je Lücke: nur Klick, Antippen oder Enter öffnet (nie bloßes Darüberfahren), Esc oder Klick daneben schließt ---------- */
 const tipp = { el: null, fest: false, uhr: 0 };
 function tippAuf(b, fest) {
   clearTimeout(tipp.uhr); if (tipp.el && tipp.el !== b) tippZu(); const T = $('tipp'), t = hinweiseZu(A)[b.dataset.tipp]; if (!t) return;
@@ -361,13 +361,11 @@ function tippAuf(b, fest) {
 function tippZu() { clearTimeout(tipp.uhr); if (tipp.el) { tipp.el.setAttribute('aria-expanded', false); tipp.el.removeAttribute('aria-describedby'); } tipp.el = null; tipp.fest = false; $('tipp').hidden = true; }
 /* Unter der Codezeile, damit sie lesbar bleibt; darüber, wenn unten kein Platz ist */
 function tippPlatz() {
-  if (!tipp.el) return; const b = tipp.el.getBoundingClientRect(), T = $('tipp'), box = tipp.el.closest('.code').getBoundingClientRect();
+  if (!tipp.el) return; const b = $('gap-' + tipp.el.dataset.tipp).getBoundingClientRect(), T = $('tipp'), box = tipp.el.closest('.code').getBoundingClientRect();
   if (!tipp.el.isConnected || b.right < box.left || b.left > box.right || b.bottom < box.top || b.top > box.bottom) return tippZu();
   const w = T.offsetWidth, h = T.offsetHeight, unten = b.bottom + 9; T.style.left = Math.max(12, Math.min(document.documentElement.clientWidth - w - 12, b.left - 20)) + 'px'; T.style.top = (unten + h > innerHeight - 8 && b.top - h - 9 > 0 ? b.top - h - 9 : unten) + 'px';
 }
-const spaeterZu = () => { clearTimeout(tipp.uhr); if (!tipp.fest) tipp.uhr = setTimeout(tippZu, 220); };      // kurz warten, damit man mit der Maus auf den Hinweis kommt
-document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest && e.target.closest('.tipp'); if (b) { if (tipp.el !== b) tippAuf(b, false); else clearTimeout(tipp.uhr); } else if (e.target.closest && e.target.closest('#tipp')) clearTimeout(tipp.uhr); else if (tipp.el) spaeterZu(); });
-document.addEventListener('focusin', e => { if (e.target.matches('.tipp') && e.target.matches(':focus-visible')) tippAuf(e.target, false); else if (tipp.el && !tipp.fest && e.target !== tipp.el) tippZu(); });
+document.addEventListener('mousedown', e => { if (e.target.closest('.tipp')) e.preventDefault(); });      // Cursor bleibt in der Lücke, man kann weiterschreiben
 document.addEventListener('click', e => { const b = e.target.closest('.tipp'); if (b) { if (tipp.el === b && tipp.fest) tippZu(); else tippAuf(b, true); } else if (tipp.el && !e.target.closest('#tipp') && !(e.target.matches('.gap') && e.target.dataset.k === tipp.el.dataset.tipp)) tippZu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && tipp.el) { e.preventDefault(); tippZu(); } });
 addEventListener('scroll', tippPlatz, true); addEventListener('resize', tippPlatz);
