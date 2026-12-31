@@ -26,7 +26,8 @@ function fassungen(id, stabil, bauten, richtung = ['aufsteigend', 'absteigend'])
       fix: [key === 'folie' ? 'Der größte Wert kommt nach vorne statt des kleinsten.' : wert(o.fix), ab ? o.fixAb !== undefined ? o.fixAb : (key === 'folie' ? 'Dafür drehen sich nur die Vergleiche um, der Aufbau und die Laufzeit bleiben gleich.' : 'Zusätzlich sind die Vergleiche auf absteigend gedreht.') : ''].filter(Boolean).join(' '),
     };
     ['ptr', 'min'].forEach(q => { if (o[q] !== undefined) a[q] = wert(o[q]); });
-    root.fertig(a); a.java = Object.assign(Object.create(a), { lang: 'java', end: '', given: g(true), code: o.code(w, S(true), true), driver: fahrt(true), jdiff: B.java.jdiff }); root.fertig(a.java);
+    if (a.min === 0) a.felder = a.felder.map(f => [f[0], f[1].replace('Werte ab 1', 'Werte ab 0'), f[2]]);
+    root.fertig(a); a.java = Object.assign(Object.create(a), { lang: 'java', end: '', given: g(true), code: o.code(w, S(true), true), driver: fahrt(true), jdiff: id === 'bubble-sort' && key === 'stop' ? 'int[] a statt int a[] und boolean statt bool. Der Rest ist gleich.' : id === 'count-sort' ? `int[] bin statt int *bin${key === 'stabil' ? ', ebenso bei b' : ''}, und das delete entfällt. Java füllt neue int-Felder schon mit 0, in C++ muss man das selbst tun.` : B.java.jdiff }); root.fertig(a.java);
     B.fassung[k] = a; neu.push([id, a]);
   }));
 }
@@ -250,7 +251,7 @@ fassungen('quicksort', false, [
     fix: 'Das Pivot ist a[l] statt a[f]. Dadurch hört die Schleife vor l auf, und am Ende geht p noch eins weiter, bevor das Pivot an seine Stelle getauscht wird.', code: teile(null, true), ...qText('Das letzte Element ist das Pivot.') }],
   ['zufall', 'Zufälliges Element', {
     art: 'uebung', quelle: 'Blatt 4, Aufgabe 1.4', frage: 'Wähle als Pivot ein zufälliges Element. (V7 S. 16 nennt diese Wahl als Variante.)',
-    fix: 'Der zufällige Wert wird erst nach vorne getauscht, danach läuft der Folien-Code unverändert. Der Worst Case bleibt Θ(n²), wird aber sehr unwahrscheinlich, auch bei sortierten Folgen. „Zufall“ ist hier eine feste Rechnung, damit C++ und Java denselben Ablauf zeigen. In echt steht dort f + rand() % (l-f+1).',
+    fix: 'Der zufällige Wert wird erst nach vorne getauscht, danach läuft der Folien-Code unverändert. Der Worst Case bleibt Θ(n²). Bei verschiedenen Werten wird er mit echtem Zufall sehr unwahrscheinlich, auch bei sortierten Folgen. Sind alle Werte gleich, hilft auch Zufall nicht: Dann sind es immer Θ(n²). „Zufall“ ist hier nur eine feste Rechnung, damit C++ und Java denselben Ablauf zeigen. In echt steht dort f + rand() % (l-f+1).',
     given: J => `${swapQ(J)}\n${auf(J)}int Zufall(int f, int l) { return f + (7*f+5*l+3) % (l-f+1); }`, quiet: 1,
     code: teile(s => `  // Zufälliges Pivot nach vorne\n  int z = Zufall(f,l); ${s.T('f', '⟦z⟧')}; //@ Zufällig gewählt: Index {z}. Das Pivot {a[f]} kommt nach vorne auf Index {f}.`), ...qText('Ein zufälliges Element wird nach vorne getauscht und ist das Pivot.'),
   }],
@@ -367,7 +368,7 @@ ${zaehl(w)}
     b[⟦bin[a[i]]⟧]=a[i];             //@ {a[i]} kommt in b auf Index {bin[a[i]]}. //#
   }
   for (i=0;i<n;i++) a[i]=b[i];${s.weg('b')}${s.weg('bin')}
-}`, konzept: w => `Nach dem Aufsummieren steht in bin[x], wie viele Werte ${w.hoechstens} x sind. Das ist genau das Ende des Blocks für x.`, pseudo: w => ['Zählen', w.ab ? 'Von hinten aufsummieren: bin[i] += bin[i+1]' : 'Aufsummieren: bin[i] += bin[i−1]', 'Für i von n−1 abwärts: bin[a[i]] verringern, a[i] an diese Stelle in b', 'b nach a kopieren'],
+}`, konzept: w => `Nach dem Aufsummieren steht in bin[x], wie viele Werte ${w.hoechstens} x sind. Der Block für x endet also auf Index bin[x] − 1. Darum wird bin[x] erst verringert und der Wert dann abgelegt.`, pseudo: w => ['Zählen', w.ab ? 'Von hinten aufsummieren: bin[i] += bin[i+1]' : 'Aufsummieren: bin[i] += bin[i−1]', 'Für i von n−1 abwärts: bin[a[i]] verringern, a[i] an diese Stelle in b', 'b nach a kopieren'],
   }],
 ]);
 

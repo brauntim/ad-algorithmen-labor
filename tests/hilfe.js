@@ -1,6 +1,6 @@
 /* Gemeinsames für alle Prüfungen: lädt die Dateien der Seite in derselben Reihenfolge wie index.html (ohne app.js, das braucht einen Browser). */
 const path = require('path');
-const DATEIEN = ['engine', 'algos', 'algos-java', 'heap', 'varianten', 'graphs', 'graph-code', 'szenen', 'teilsummen', 'klausuren'];
+const DATEIEN = ['engine', 'algos', 'algos-java', 'heap', 'varianten', 'graphs', 'graph-code', 'szenen', 'teilsummen', 'floyd', 'klausuren'];
 DATEIEN.forEach(f => require(path.join(__dirname, '..', f + '.js')));
 
 let pruefungen = 0, fehler = 0;

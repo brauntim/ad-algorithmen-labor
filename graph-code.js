@@ -225,7 +225,7 @@ void graph::MST_Kruskal() {
     if (dist[u]!=UNENDLICH && ⟦dist[v]>dist[u]+w⟧)     //@ Kante (v{u}, v{v}) ließe sich immer noch verbessern: negativer Zyklus.|Kante (v{u}, v{v}) lässt sich nicht mehr verbessern.
       return ⟦false⟧;
   }
-  return true;                                //@ Kein negativer Zyklus, alle Wege sind berechnet.
+  return true;                                //@ Kein negativer Zyklus, der von v{s} aus erreichbar ist. Alle Wege sind berechnet.
 }`,
   fix: 'Die Folie gibt bei einem negativen Zyklus einen Text zurück, hier ist es false (sonst true). Zusätzlich steht hier dist[u]!=UNENDLICH, weil UNENDLICH + w bei int überläuft und bei negativem w kleiner als UNENDLICH wäre.' },
 };

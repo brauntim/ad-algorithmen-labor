@@ -52,8 +52,8 @@ function vergleichBild(m, W) {
   const b = Math.min(W - 24, 640), l = (W - b) / 2, mx = Math.max(...m.Z.map(q => q.jetzt)), items = []; let y = 16;
   items.push(txt('vk1', l, y, m.kopf[0], 'winzig links'), txt('vk2', l + b, y, m.kopf[1], 'winzig rechts')); y += 28;
   m.Z.forEach((q, i) => {
-    items.push(txt('vn' + i, l, y, `${q.name}: ${tausend(q.jetzt)}`, 'links ' + (q.hier ? 'ptr2' : 'klein')), txt('vg' + i, l + b, y, tausend(q.gross), 'rechts ' + (q.hier ? 'ptr2' : 'klein')));
-    const w = Math.max(3, b * q.jetzt / mx); items.push({ k: 'box', id: 'vb' + i, x: l + w / 2, y: y + 20, w, h: 14, r: 4, c: q.hier ? 'cmp' : '' }); y += 56;
+    const eng = W < 460; items.push(txt('vn' + i, l, y, `${q.name}: ${tausend(q.jetzt)}`, 'links ' + (q.hier ? 'ptr2' : 'klein')), txt('vg' + i, l + b, eng ? y + 42 : y, tausend(q.gross), 'rechts ' + (q.hier ? 'ptr2' : 'klein')));
+    const w = Math.max(3, b * q.jetzt / mx); items.push({ k: 'box', id: 'vb' + i, x: l + w / 2, y: y + 20, w, h: 14, r: 4, c: q.hier ? 'cmp' : '' }); y += eng ? 76 : 56;
   });
   return { H: y, items, alt: m.alt };
 }

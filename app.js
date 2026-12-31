@@ -1,6 +1,6 @@
 {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const ALL = [...ALGOS.filter(a => !a.von), ...GRAPHS], byId = Object.fromEntries([...ALGOS, ...GRAPHS].map(a => [a.id, a]));
+const ALL = [...ALGOS.filter(a => !a.von), ...GRAPHS].sort((a, b) => a.vl - b.vl), byId = Object.fromEntries([...ALGOS, ...GRAPHS].map(a => [a.id, a]));
 let store = {}; try { store = JSON.parse(localStorage.getItem('ad-labor') || '{}'); } catch { /* ohne Speicher */ }
 let A, B, mode = 's', steps = [], fr = [], sicht = [], idx = 0, timer = 0, shown = '', hint = 0, own = false, runErr = null;
 const st = id => store[id] || (store[id] = { done: {} });
@@ -27,6 +27,11 @@ const done = k => { k = k === 'l' ? keyL(B, A.graph) : k === 'c' ? keyC() : k; c
 
 /* ---------- Eingaben ---------- */
 const parseField = (f, v) => {
+  if (A.gewichte) {
+    const M = String(v).split(/[;\n]/).map(z => z.split(/[\s,]+/).filter(Boolean).map(x => /^(x|∞|oo|inf)$/i.test(x) ? 'x' : Number(x.replace('−', '-')))).filter(z => z.length);
+    if (!M.length || M.flat().some(x => x !== 'x' && (!Number.isInteger(x) || Math.abs(x) > 99))) throw Error('Bitte ganze Zahlen von −99 bis 99 oder x für ∞ eingeben, die Zeilen mit ; trennen.');
+    if (M.some(z => z.length !== M[0].length)) throw Error('Alle Zeilen müssen gleich lang sein.'); return M;
+  }
   if (A.matrix && Array.isArray(f[2])) {
     const M = String(v).split(/[;\n]/).map(z => z.split(/[\s,]+/).filter(Boolean).map(Number)).filter(z => z.length);
     if (!M.length || M.flat().some(x => !Number.isInteger(x) || Math.abs(x) > 99)) throw Error('Bitte ganze Zahlen von −99 bis 99 eingeben, die Zeilen mit ; trennen.');
@@ -39,6 +44,7 @@ const parseField = (f, v) => {
     if (!a.length || a.some(x => !Number.isInteger(x) || Math.abs(x) > 999)) throw Error('Bitte ganze Zahlen eingeben, getrennt durch Leerzeichen.');
     if (a.length > 14) throw Error('Höchstens 14 Werte, sonst wird es unübersichtlich.');
     if (A.min !== undefined && a.some(x => x < A.min)) throw Error(`Dieser Folien-Code verarbeitet nur Werte ab ${A.min}.`);
+    if ((A.von || A.id) === 'count-sort' && a.some(x => x > 99)) throw Error('Bei Count Sort bitte Werte bis 99: Für jeden Wert gibt es ein eigenes Fach, sonst passt das Bild nicht mehr.');
     if ((A.von || A.id) === 'map-sort' && new Set(a).size < 2) throw Error('Map Sort braucht mindestens zwei verschiedene Werte.');
     return a;
   }
@@ -70,21 +76,16 @@ const TEMPO = [.5, 1, 2, 4, 8], tempo = () => TEMPO.includes(setz().tempo) ? set
 const merke = (k, v) => { st('einstellung')[k] = v; save('einstellung'); };
 let buehne = null;
 function bilder(r) {
-  const fein = ansicht() === 'zeilen'; let v = A, st1 = steps, res = r ? r.result.ergebnis : undefined;
+  const fein = ansicht() === 'zeilen'; let v = A, st1 = steps, kurz = !!(r && r.gekuerzt), res = r ? r.result.ergebnis : undefined;
   if (!fein && !own && B.graph && !A.graph && mode === 's') { v = B; st1 = B.steps; }                      // Graphen: die Bilder zum Pseudocode, gleicher Ablauf
-  if (!fein && !own && A.id === 'avl-baum' && A.lang === 'java') { v = B; const q = Cpp.run(B.full + '\n' + B.driver(inputs()), { lang: 'cpp', quiet: B.quiet, notes: B.notes, watch: 1, trace: true, hide: B.codeLines + 1 }); st1 = q.steps; }
-  sicht = st1; fr = Szenen.rahmen(v, st1, { own, fein, res, eingabe: inputs(), satz: s => satz(s, st1) }); fr.v = v; fr.fremd = st1 !== steps;
+  if (!fein && !own && A.id === 'avl-baum' && A.lang === 'java') { v = B; const q = Cpp.run(B.full + '\n' + B.driver(inputs()), { lang: 'cpp', quiet: B.quiet, notes: B.notes, watch: 1, trace: true, hide: B.codeLines + 1 }); st1 = q.steps; kurz = q.gekuerzt; }
+  sicht = st1; fr = Szenen.rahmen(v, st1, { own, fein, gekuerzt: !A.graph && kurz, fehler: !!runErr, res, eingabe: inputs(), satz: s => satz(s, st1) }); fr.v = v; fr.fremd = st1 !== steps;
   if (buehne) buehne.leer(); idx = 0; $('pos').max = Math.max(0, fr.length - 1);
   const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [['node hell', 'Knoten'], ['zug', 'Kante wird geprüft'], ['hell', 'gehört zum Baum']] : A.id === 'bellman-ford' ? [['zug', 'Kante wird geprüft'], ['hell', 'Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran']]) : f;
-  const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe'].includes(A.view) && !own);
+  const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe', 'matrizen'].includes(A.view) && !own);
   $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && (A.von || A.id) === 'quicksort' ? [['fertig', 'steht endgültig']] : []), ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
   document.body.classList.toggle('breit', mode === 's' && !fein); draw();
 }
-const out = r => r.error ? null : JSON.stringify([r.result.ergebnis, r.result.a, r.out]);
-let refs = {};
-const ref = (a, i) => refs[a.id + a.lang + i] || (refs[a.id + a.lang + i] = Cpp.run(a.full + '\n' + a.driver(a.tests[i]), { lang: a.lang, quiet: a.quiet }));
-const trial = (code, i) => Cpp.run(wrap(code) + '\n' + A.driver(A.tests[i]), { lang: A.lang, quiet: A.quiet, maxOps: 60000 });
-
 /* ---------- Bühne ---------- */
 const V = (s, n) => { const v = s.vars.filter(x => x.n === n); return v.length ? v[v.length > 1 ? v.findIndex(x => !x.member) : 0].v : undefined; };
 const chg = (a, p) => { const q = p && p.arrays.find(x => x.id === a.id); return a.a.map((x, i) => !!q && q.a[i] !== x); };
@@ -130,7 +131,7 @@ function graphBild(s, g) {
     let [x1, y1] = P[u], [x2, y2] = P[v]; const L = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / L, dy = (y2 - y1) / L, two = g.dir && has.has(v + '>' + u) ? 8 : 0;
     x1 += dx * 22 - dy * two; y1 += dy * 22 + dx * two; x2 -= dx * 23 + dy * two; y2 -= dy * 23 - dx * two;
     const k = g.dir ? u + '>' + v : (u < v ? u + '-' + v : v + '-' + u), act = s.e && ((s.e[0] === u && s.e[1] === v) || (!g.dir && s.e[0] === v && s.e[1] === u)), t = s.tree.includes(k), no = s.no && s.no.includes(k);
-    const c = act ? '#ff5c8a' : t ? '#fff' : no ? '#4a6fb3' : '#7fb0ff', q = stelle || .42, lx = x1 + (x2 - x1) * q - dy * (two ? 13 : 12), ly = y1 + (y2 - y1) * q + dx * (two ? 13 : 12);
+    const c = act ? '#ff5c8a' : t ? '#fff' : no ? '#6a93de' : '#7fb0ff', q = stelle || .42, lx = x1 + (x2 - x1) * q - dy * (two ? 13 : 12), ly = y1 + (y2 - y1) * q + dx * (two ? 13 : 12);
     return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${act || t ? 5 : 2}" ${no ? 'stroke-dasharray="3 6"' : ''} fill="none"/>${g.dir ? `<path d="M${x2 - dx * 12 - dy * 6} ${y2 - dy * 12 + dx * 6}L${x2} ${y2}L${x2 - dx * 12 + dy * 6} ${y2 - dy * 12 - dx * 6}" fill="none" stroke="${c}" stroke-width="3"/>` : ''}${wt !== undefined ? `<text x="${lx}" y="${ly}" style="fill:${act ? '#ffb3c8' : '#cfe0ff'}">${wt}</text>` : ''}`;
   }).join('');
   const nodes = P.map(([x, y], i) => { const c = s.col[i], f = s.cur === i ? '#ff5c8a' : ['#fff', '#aeb9cf', '#05070d'][c], ink = s.cur === i ? '#2a0010' : c === 2 ? '#fff' : '#0a1c40'; const up = g.pos[i][1] < my / 2 || (g.pos[i][1] === my / 2 && my > 0); return `<circle cx="${x}" cy="${y}" r="21" fill="${f}" stroke="${c === 2 ? '#7fb0ff' : '#fff'}" stroke-width="2"/><text x="${x}" y="${y}" style="fill:${ink};font-size:${String(s.lab[i]).length > 4 ? 12 : 14}px">${esc(s.lab[i])}</text>${s.own ? '' : `<text x="${x}" y="${y + (up ? -33 : 33)}" style="fill:#cfe0ff">${g.s && !i ? 's = v0' : 'v' + i}</text>`}`; }).join('');
@@ -199,9 +200,9 @@ function satz(s, alle) {
   return zurueck + stand + (t || `Weiter in ${c(hier ? hier.label : '')}, Zeile ${s.line}.`);
 }
 function zeilensatz(s, alle) {
-  if (s.kind === undefined) return esc(s.note);
+  if (s.kind === undefined) return esc(A.schoen ? A.schoen(s.note) : s.note);
   if (s.kind === 'cond' && !s.res && /Höchstens ein Wert/.test(s.note)) { const f = V(s, 'f'), l = V(s, 'l'); return `<b class="n">Nein.</b> ${+f > +l ? `f = ${f} ist größer als l = ${l}: Das Teilfeld ist leer, es gibt nichts zu tun.` : `f und l sind beide ${f}: Ein einzelner Wert ist schon sortiert.`}`; }
-  if (s.note) return (s.kind === 'cond' ? `<b class="${s.res ? 'y' : 'n'}">${s.res ? 'Ja.' : 'Nein.'}</b> ` : '') + esc(s.note);
+  if (s.note) return (s.kind === 'cond' ? `<b class="${s.res ? 'y' : 'n'}">${s.res ? 'Ja.' : 'Nein.'}</b> ` : '') + esc(A.schoen ? A.schoen(s.note) : s.note);
   const zeile = A.full && !own ? A.full.split('\n')[s.line - 1] || '' : shown.split('\n')[s.line - 1] || '', p = alle[s.nr === undefined ? alle.indexOf(s) - 1 : s.nr - 1], c = x => `<code>${esc(x)}</code>`;
   if (s.kind === 'call') { const q = s.stack[s.stack.length - 1] || ''; return `${c(q.split('(')[0])} startet${/\(.+\)/.test(q) ? ' mit ' + c(q.replace(/^[^(]*\(|\)$/g, '').replace(/=/g, ' = ')) : ''}.`; }
   if (s.kind === 'return') return s.rv === undefined ? 'Die Funktion ist fertig, es geht beim Aufrufer weiter.' : `Die Funktion ist fertig und gibt ${c(s.rv)} zurück.`;
@@ -209,7 +210,7 @@ function zeilensatz(s, alle) {
   // Nach einem Unteraufruf mit dem letzten Schritt derselben Ebene vergleichen, nicht mit den Variablen des Aufrufs
   const zurueck = !!p && p.depth > s.depth; let vor = p; if (zurueck) for (let k = alle.indexOf(p); k >= 0; k--) if (alle[k].depth <= s.depth) { vor = alle[k]; break; }
   const neu = [], alt = vor && vor.depth === s.depth ? Object.fromEntries(vor.vars.map(v => [v.n + !!v.member, v.v])) : {};
-  s.vars.forEach(v => { if (alt[v.n + !!v.member] !== v.v && v.v !== '?' && !/^→$/.test(v.v)) neu.push(`${c(v.n)} ist jetzt ${esc(NAMEN[v.v] || v.v.replace('→ ', 'der Knoten mit Wert '))}`); });
+  s.vars.forEach(v => { if (alt[v.n + !!v.member] !== v.v && v.v !== '?' && !/^→$/.test(v.v)) neu.push(`${c(v.n)} ist jetzt ${esc(NAMEN[v.v] || v.v.replace('→ ?', 'ein neuer Knoten, noch ohne Wert').replace('→ ', 'der Knoten mit Wert '))}`); });
   s.arrays.forEach(a => { const q = p && p.arrays.find(x => x.id === a.id); if (!q) { if (p && p.depth === s.depth) neu.push(`das Feld ${c(a.name)} mit ${a.a.length} Plätzen ist angelegt`); } else a.a.forEach((x, i) => { if (q.a[i] !== x && neu.length < 4) neu.push(`${c(a.name + '[' + i + ']')} ist jetzt ${esc(NAMEN[x] || x)}`); }); });
   if (p && s.out !== p.out && !neu.length) return `Ausgabe: ${c(s.out.slice(p.out.length).trim() || 'neue Zeile')}.`;
   if (neu.length) { const t = neu.slice(0, 4).join(', ') + '.'; return (zurueck ? 'Der Aufruf ist zurück. ' : '') + (t[0] === 'd' ? 'D' + t.slice(1) : t); }
@@ -239,7 +240,7 @@ function draw(dur = 0) {
   let rows = false, noch = false; for (let k = 0; k < fr.length; k++) if (rowIn(k)) { rows = true; if (k > idx) { noch = true; break; } } $('row').hidden = !rows; $('row').disabled = !noch;
   const box = $('panel').querySelector('.code'); if (box && s && !document.body.classList.contains('breit') && (mode === 's' || (mode === 'l' && !A.graph)) && !fr.fremd) { box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); const l = box.querySelector(`[data-n="${s.line}"]`); if (l) { l.classList.add('on'); const y = l.offsetTop; if (y < box.scrollTop + 20 || y > box.scrollTop + box.clientHeight - 60) box.scrollTop = y - box.clientHeight / 2; } }
   springe(box, s);
-  if (end && s && !own && !runErr && fr.length > 1) done('s');
+  if (end && s && !own && !runErr && !f.gekuerzt && fr.length > 1) done('s');
   if (!timer) $('play').textContent = end && fr.length > 1 ? 'Nochmal' : 'Abspielen'; $('dauer').textContent = fr.length > 1 ? `Ganzer Durchlauf: etwa ${dauer()}` : '';
   table();
 }
@@ -256,7 +257,7 @@ function springe(box, s) {
   if (box) box.querySelectorAll('.weg,.warte').forEach(x => x.classList.remove('weg', 'warte'));
   el.hidden = !an; if (!an) return;
   const K = s.kette, n = K.length - 1, [a, b] = block(A.full.split('\n'), K[n].fz);
-  box.querySelectorAll('[data-n]').forEach(x => { const l = +x.dataset.n; x.classList.toggle('weg', l < a || l > b); if (l === K[n].von && l !== s.line) { x.classList.remove('weg'); x.classList.add('warte'); } });
+  box.querySelectorAll('[data-n]').forEach(x => { const l = +x.dataset.n; x.classList.toggle('weg', mode === 's' && (l < a || l > b)); if (l === K[n].von && l !== s.line) { x.classList.remove('weg'); x.classList.add('warte'); } });
   el.innerHTML = `<h3>Wer hat wen aufgerufen?</h3><ol>${K.map((x, i) => `<li class="${i === n ? 'jetzt' : ''}" style="--e:${Math.min(i, 6)}"><code>${esc(weit(x.label))}</code> <span>${i === n ? 'läuft gerade' : `wartet in Zeile ${K[i + 1].von || '–'}`}</span></li>`).join('')}</ol>${n ? '<p>Gelb im Code: Hier geht es nach der Rückkehr weiter.</p>' : ''}`;
 }
 const errText = () => `<b class="n">Zeile ${ownLine(runErr.line)}: ${esc(runErr.msg)}</b>`;
@@ -295,39 +296,81 @@ const seiten = src => [...new Set(src.map(q => q[0]))].map(v => `V${v} S. ${src.
 const quelle = () => A.quelle || seiten(A.src);
 const kind = () => A.herkunft ? `${NAME[A.lang]}: ${A.herkunft}` : B.graph && !A.graph ? `${NAME[A.lang]}, übertragen aus dem Pseudocode` : A.lang === 'java' ? 'Java, übertragen aus dem C++ der Folie' : A.art === 'code' ? 'C++ von der Folie' : A.art === 'pseudo' ? 'Pseudocode von der Folie' : 'Nach der Beschreibung auf der Folie';
 const gaps = () => [...A.gapCode.matchAll(/⟦([^⟧]*)⟧/g)].map(m => A.graph && !m[1].startsWith('|') ? m[1].split('|') : [m[1]]);
-const norm = s => s.replace(/\s+/g, '').replace(/;$/, '').replace(/−|–/g, '-').toLowerCase();
+const norm = s => A.graph ? s.replace(/\s+/g, '').replace(/;$/, '').replace(/−|–/g, '-').toLowerCase() : Pruefung.knapp(s);     // im Code zählt groß und klein, im Pseudocode nicht
 function gapView() {
   let n = 0; const saved = st(A.id)[gapKey()] || [], g = gaps(), off = A.givenLines || 0, neu = neueZeilen();
   const giv = A.given ? (A.given + '\n').split('\n').map((l, i) => `<div data-n="${i + 1}" class="giv">${paint(l)}</div>`).join('') : '';
-  return `${neu.size ? '<p class="codeleg"><i></i> anders als auf der Folie</p>' : ''}<div class="code" aria-label="Code mit Lücken">${giv}${A.gapCode.split('\n').map((l, i) => `<div data-n="${off + i + 1}" class="${neu.has(off + i + 1) ? 'neuz' : ''}">${l.split(/⟦[^⟧]*⟧/).map(paint).reduce((a, b) => { const k = n++; return `${a}<input class="gap" id="gap-${k}" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(4, g[k][0].length + 2)}ch" value="${esc(saved[k] || '')}">${b}`; })}</div>`).join('')}${A.end ? `<div class="giv">${A.end}</div>` : ''}</div>
+  return `${neu.size ? '<p class="codeleg"><i></i> anders als auf der Folie</p>' : ''}<div class="code" aria-label="Code mit Lücken">${giv}${A.gapCode.split('\n').map((l, i) => `<div data-n="${off + i + 1}" class="${neu.has(off + i + 1) ? 'neuz' : ''}">${l.split(/⟦[^⟧]*⟧/).map(paint).reduce((a, b) => { const k = n++; return `${a}<input class="gap" id="gap-${k}" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(4, g[k][0].length + 2)}ch" value="${esc(saved[k] || '')}"><button type="button" class="tipp" data-tipp="${k}" aria-label="Hinweis zu Lücke ${k + 1}" aria-expanded="false">i</button>${b}`; })}</div>`).join('')}${A.end ? `<div class="giv">${A.end}</div>` : ''}</div>
   <div class="act"><button class="go" id="check">Lücken prüfen</button><button id="solve">Lösung einer Lücke zeigen</button><button id="clear">Leeren</button></div><div class="res" id="res" role="status"></div>`;
 }
+const VORLAGE = () => A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie';
 function checkGaps() {
-  const g = gaps(), inp = [...document.querySelectorAll('.gap')], parts = A.gapCode.split(/⟦[^⟧]*⟧/); let good = 0; const say = [], wert = inp.map(e => e.value.trim()), sauber = x => x && !/[;{}]/.test(x.replace(/;$/, ''));
-  const baue = f => parts.reduce((a, b, i) => a + f(i - 1) + b), alleTests = code => A.tests.every((_, i) => out(trial(code, i)) === out(ref(A, i)));
-  // Lücken einer Zeile gehören zusammen: swap(a, p, i) tauscht dasselbe wie swap(a, i, p), einzeln eingesetzt wäre es swap(a, p, p)
-  const zeile = []; parts.slice(0, -1).reduce((n, p, k) => zeile[k] = n + p.split('\n').length - 1, 0);
-  const paar = new Set(); if (!A.graph) new Set(zeile).forEach(z => {
-    const K = zeile.flatMap((x, k) => x === z ? [k] : []), anders = K.filter(k => norm(wert[k]) !== norm(g[k][0]));
-    if (anders.length < 2 || !K.every(k => sauber(wert[k])) || !alleTests(baue(i => K.includes(i) ? wert[i] : g[i][0]))) return;
-    K.forEach(k => paar.add(k)); say.push(`Lücken ${K.map(k => k + 1).join(', ').replace(/, (?=[^,]*$)/, ' und ')}: <code>${K.map(k => esc(wert[k])).join('</code> und <code>')}</code> bestehen zusammen alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${K.map(k => esc(g[k][0])).join('</code> und <code>')}</code>.`);
-  });
-  inp.forEach((e, k) => {
-    const v = wert[k]; let ok = paar.has(k) || g[k].some(x => norm(x) === norm(v));
-    if (!ok && v && !A.graph) {
-      const mit = x => baue(i => i === k ? x : g[i][0]), besteht = x => alleTests(mit(x));
-      const roh = v.replace(/;$/, ''), teile = roh.split('&&');
-      if (sauber(v) && besteht(v)) { ok = true; say.push(`Lücke ${k + 1}: <code>${esc(v)}</code> besteht alle Tests. ${A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie'} steht <code>${esc(g[k][0])}</code>.`); }
-      else if (sauber(v) && teile.length === 2 && besteht(teile[1] + '&&' + teile[0])) {      // richtige Teile, aber der Zugriff steht vor der Grenze
-        const f = A.tests.map((_, i) => trial(mit(v), i).error).find(Boolean), c = x => `<code>${esc(x.trim())}</code>`;
-        say.push(`Lücke ${k + 1}: Beide Teile stimmen, aber die Reihenfolge ist hier wichtig. <code>&amp;&amp;</code> prüft von links nach rechts und hört beim ersten Nein auf. Bei dir wird ${c(teile[0])} vor ${c(teile[1])} geprüft${f ? `, und das führt zum Fehler: ${esc(f.msg)}` : ''}. Die Grenze muss zuerst stehen, sie schützt den Zugriff auf das Feld.`);
-      }
-    }
-    e.classList.toggle('ok', ok); e.classList.toggle('no', !ok && !!v); if (ok) good++;
-  });
+  const g = gaps(), inp = [...document.querySelectorAll('.gap')], wert = inp.map(e => e.value.trim()), say = [], c = x => `<code>${esc(x)}</code>`, und = L => L.join(', ').replace(/, (?=[^,]*$)/, ' und ');
+  let ok;
+  if (A.graph) ok = g.map((x, k) => x.some(y => norm(y) === norm(wert[k])));
+  else {      // Regeln in pruefung.js: gleicher Ablauf zählt, nur gleiches Ergebnis nicht
+    const r = Pruefung.luecken(A, wert), da = new Set(); ok = r.ok; const paar = r.art.flatMap((a, k) => a === 'paar' ? [k] : []);
+    if (paar.length) say.push(`Lücken ${und(paar.map(k => k + 1))}: ${paar.map(k => c(wert[k])).join(' und ')} laufen zusammen Schritt für Schritt gleich. ${VORLAGE()} steht ${paar.map(k => c(g[k][0])).join(' und ')}.`);
+    let falschGesagt = 0; r.art.forEach((a, k) => {
+      const L = `Lücke ${k + 1}: `, G = r.grund[k];
+      if (a === 'ablauf') say.push(`${L}${c(wert[k])} läuft Schritt für Schritt gleich. ${VORLAGE()} steht ${c(g[k][0])}.`);
+      if (a === 'gross') say.push(`${L}Groß und klein zählt im Code. Vergleiche ${c(wert[k])} Buchstabe für Buchstabe mit den Namen im Code.`);
+      if (a === 'fest') say.push(`${L}${/(^|=)(true|false)$/.test(g[k][0].replace(/\s/g, '')) ? `Hier gehört ein Wahrheitswert hin, also ${c('true')} oder ${c('false')}.` : `Hier gehört ein fester Wert hin. ${c(wert[k])} hängt von einer Variablen ab, auch wenn es an dieser Stelle zufällig passt.`}`);
+      if (a === 'falsch' && G && falschGesagt++ < 3) say.push(`${L}${G.zeichen ? `${c(wert[k])} lässt sich so nicht einsetzen. Prüfe Klammern und Semikolon.` : `Mit ${c(wert[k])} geht Eingabe ${esc(Pruefung.eingabe(G.t))} schief: ${G.r.error ? esc(G.r.error.msg) : `erwartet ${c(resText(G.soll))}, bekommen ${c(resText(G.r))}`}.`}`);
+      if (a === 'anders') { const t = `${esc(Pruefung.eingabe(G.t))}: ${esc(G.text)}`; say.push(`${L}Das Ergebnis stimmt mit ${c(wert[k])}, aber der Ablauf ist anders als ${A.lang === 'java' || B.graph || A.herkunft ? 'in der Vorlage' : 'auf der Folie'}. Darum zählt es nicht.${da.has(t) ? '' : ` Eingabe ${t}`}${hinweisForm(wert[k])}`); da.add(t); }
+      if (a === 'reihenfolge') say.push(`${L}Beide Teile stimmen, aber die Reihenfolge ist hier wichtig. <code>&amp;&amp;</code> prüft von links nach rechts und hört beim ersten Nein auf. Bei dir wird ${c(G.teile[0].trim())} vor ${c(G.teile[1].trim())} geprüft${G.fehler ? `, und das führt zum Fehler: ${esc(G.fehler.msg)}` : ''}. Die Grenze muss zuerst stehen, sie schützt den Zugriff auf das Feld.`);
+    });
+  }
+  inp.forEach((e, k) => { e.classList.toggle('ok', ok[k]); e.classList.toggle('no', !ok[k] && !!wert[k]); });
+  const good = ok.filter(Boolean).length;
   $('res').innerHTML = `<b class="${good === g.length ? 'ok' : 'no'}">${good} von ${g.length} Lücken richtig.</b>${good === g.length ? (ohneCode(B) ? ' Weiter mit dem nächsten Algorithmus.' : ' Weiter mit „Selbst coden“ oder dem nächsten Algorithmus.') : ''}${say.length ? `<ul>${say.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}`;
-  if (good === g.length) done('l');
+  wdhLuecken(ok, wert); if (good === g.length) done('l');
 }
+/* n/2-1 statt (n-2)/2 steht so in vielen Büchern: sagen, wo der Unterschied liegt */
+const hinweisForm = v => /^(f\+)?\(?n\/2\)?-1$/.test(v.replace(/\s+/g, '')) ? ' <code>n/2-1</code> steht so in vielen Büchern und baut denselben Heap. Nur bei einem einzigen Wert unterscheidet es sich: <code>(1-2)/2</code> ist 0, <code>1/2-1</code> ist −1.' : '';
+/* ---------- Fehler-Wiederholung (Regeln in wiederholung.js): ein Knopf, nur wenn heute etwas dran ist ---------- */
+const heute = () => Wiederholung.tag(new Date()), frisch = new Set(), wdhNr = k => gapKey() + ':' + k;
+let nochmal = null;            // „Selbst coden“ aus der Wiederholung heraus: leerer Editor, der alte Code bleibt sichtbar
+/* prüft, ob der Eintrag noch zur Lektion passt (Lücke kann sich geändert haben) */
+function wdhOrt({ id, k, e }) {
+  const b = byId[id]; if (!b) return null; const [art, nr] = k.split(':'), java = /J$/.test(art), v = b.graph ? (art === 'gaps' ? b : java ? b.javaCode : b.cppCode) : java ? b.java : b; if (nr === undefined) return { java, code: 1 };
+  const L = [...v.gapCode.matchAll(/⟦([^⟧]*)⟧/g)].map(m => m[1]); return L[nr] === e.t ? { java: java || art === 'gaps' && b.graph && lang() === 'java', art, nr: +nr, pseudo: !!v.graph } : null;
+}
+const wdhListe = () => Wiederholung.heute(Object.fromEntries(Object.entries(store).map(([id, x]) => [id, x && x.wdh ? { wdh: Object.fromEntries(Object.entries(x.wdh).filter(([k, e]) => wdhOrt({ id, k, e }))) } : {}])), heute());
+function wdhKnopf() { const n = wdhListe().length, b = $('wdh'); b.hidden = !n; b.textContent = `Heute wiederholen (${n})`; }
+function wdhSetze(k, e) { const x = st(A.id), alt = x.wdh && x.wdh[k]; if (e === alt || !e) return; x.wdh = { ...(x.wdh || {}), [k]: e }; save(A.id); wdhKnopf(); }
+const wdhAlt = k => (st(A.id).wdh || {})[k], wdhText = k => [...A.gapCode.matchAll(/⟦([^⟧]*)⟧/g)][k][1];
+const wdhFalsch = k => wdhSetze(wdhNr(k), Wiederholung.falsch(wdhAlt(wdhNr(k)), heute(), Date.now(), wdhText(k)));
+/* Nach „Lücken prüfen“: falsch plant ein, richtig zählt nur, wenn die Lücke fällig war und gerade neu ausgefüllt wurde. Leere Lücken zählen nicht. */
+function wdhLuecken(ok, wert) { ok.forEach((o, k) => { if (!wert[k]) return; if (!o) wdhFalsch(k); else if (frisch.has(k)) wdhSetze(wdhNr(k), Wiederholung.richtig(wdhAlt(wdhNr(k)), heute(), Date.now())); }); }
+$('wdh').onclick = () => {
+  const L = wdhListe(), x = L[0]; if (!x) return wdhKnopf(); const o = wdhOrt(x), b = byId[x.id]; if ((lang() === 'java') !== o.java) { st('einstellung').lang = o.java ? 'java' : 'cpp'; save('einstellung'); sprache(); way(); }
+  if (b.von) merkWahl(byId[b.von], b.opt); else if (b.fassung) merkWahl(b, { bau: 'folie', ab: false }); if (b.graph && !o.code) form0[b.id] = o.pseudo ? 'pseudo' : 'code';
+  nochmal = o.code ? x.id : null; if (o.code) { const y = st(x.id), c = y[x.k]; if (c) { y[x.k + 'V'] = c; save(x.id); } } open(x.id, o.code ? 'c' : 'l'); try { history.replaceState(null, '', '#' + B.id); } catch { /* egal */ }
+  if (o.code) { $('edit').focus({ preventScroll: true }); $('panel').scrollIntoView({ block: 'start' }); return; }
+  // nur die heute fälligen Lücken dieses Algorithmus leeren, die anderen bleiben stehen
+  const N = L.filter(y => y.id === x.id && y.k.startsWith(o.art + ':')).map(y => +y.k.split(':')[1]).sort((p, q) => p - q); N.forEach(k => { const e = $('gap-' + k); e.value = ''; e.dispatchEvent(new Event('input')); });
+  const e = $('gap-' + N[0]); $('panel').scrollIntoView({ block: 'start' }); e.focus({ preventScroll: true }); $('res').textContent = N.length > 1 ? `Heute dran: Lücken ${N.map(k => k + 1).join(', ').replace(/, (?=[^,]*$)/, ' und ')}.` : `Heute dran: Lücke ${N[0] + 1}.`;
+};
+/* ---------- Hinweis je Lücke: Maus darüber, Antippen oder Tastatur-Fokus öffnet, Esc oder Tippen daneben schließt ---------- */
+const tipp = { el: null, fest: false, uhr: 0 };
+function tippAuf(b, fest) {
+  clearTimeout(tipp.uhr); if (tipp.el && tipp.el !== b) tippZu(); const T = $('tipp'), t = hinweiseZu(A)[b.dataset.tipp]; if (!t) return;
+  tipp.el = b; tipp.fest = fest; b.setAttribute('aria-expanded', true); b.setAttribute('aria-describedby', 'tipp'); T.textContent = t; T.hidden = false; tippPlatz();
+}
+function tippZu() { clearTimeout(tipp.uhr); if (tipp.el) { tipp.el.setAttribute('aria-expanded', false); tipp.el.removeAttribute('aria-describedby'); } tipp.el = null; tipp.fest = false; $('tipp').hidden = true; }
+/* Unter der Codezeile, damit sie lesbar bleibt; darüber, wenn unten kein Platz ist */
+function tippPlatz() {
+  if (!tipp.el) return; const b = tipp.el.getBoundingClientRect(), T = $('tipp'), box = tipp.el.closest('.code').getBoundingClientRect();
+  if (!tipp.el.isConnected || b.right < box.left || b.left > box.right || b.bottom < box.top || b.top > box.bottom) return tippZu();
+  const w = T.offsetWidth, h = T.offsetHeight, unten = b.bottom + 9; T.style.left = Math.max(12, Math.min(document.documentElement.clientWidth - w - 12, b.left - 20)) + 'px'; T.style.top = (unten + h > innerHeight - 8 && b.top - h - 9 > 0 ? b.top - h - 9 : unten) + 'px';
+}
+const spaeterZu = () => { clearTimeout(tipp.uhr); if (!tipp.fest) tipp.uhr = setTimeout(tippZu, 220); };      // kurz warten, damit man mit der Maus auf den Hinweis kommt
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest && e.target.closest('.tipp'); if (b) { if (tipp.el !== b) tippAuf(b, false); else clearTimeout(tipp.uhr); } else if (e.target.closest && e.target.closest('#tipp')) clearTimeout(tipp.uhr); else if (tipp.el) spaeterZu(); });
+document.addEventListener('focusin', e => { if (e.target.matches('.tipp') && e.target.matches(':focus-visible')) tippAuf(e.target, false); else if (tipp.el && !tipp.fest && e.target !== tipp.el) tippZu(); });
+document.addEventListener('click', e => { const b = e.target.closest('.tipp'); if (b) { if (tipp.el === b && tipp.fest) tippZu(); else tippAuf(b, true); } else if (tipp.el && !e.target.closest('#tipp') && !(e.target.matches('.gap') && e.target.dataset.k === tipp.el.dataset.tipp)) tippZu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tipp.el) { e.preventDefault(); tippZu(); } });
+addEventListener('scroll', tippPlatz, true); addEventListener('resize', tippPlatz);
 const skeleton = () => { // nur die Köpfe der Funktionen
   const L = A.code.replace(/\s*\/\/[@#].*$/gm, '').replace(/[⟦⟧]/g, '').split('\n'), o = []; let d = 0, head = '';
   for (const l of L) { if (d === 0) { if (!l.trim()) continue; head += (head ? '\n' : '') + l; if (l.includes('{')) { const e = head.match(/^ */)[0]; o.push(head.slice(0, head.indexOf('{')).trimEnd() + `\n${e}{\n${e}  \n${e}}`); head = ''; } } for (const c of l) { if (c === '{') d++; if (c === '}') d--; } }
@@ -337,31 +380,36 @@ const HN = ['Denkanstoß', 'Konzept', 'Ablauf in Worten', 'Ganzer Code'];
 const hintHtml = () => !hint ? '' : `<div class="hint"><b>${HN[hint - 1]}</b>${hint === 1 ? `<p>${esc(A.idee)}</p>` : hint === 2 ? `<p>${esc(A.konzept)}</p>` : hint === 3 ? `<pre>${A.pseudo.map(esc).join('\n')}</pre>` : `<pre style="white-space:pre;overflow-x:auto">${esc(A.full.split('\n').slice(A.givenLines, A.end ? -1 : undefined).join('\n'))}</pre>`}</div>`;
 function codeView() {
   const kl = A.end ? ' Die Klasse ist darin schon geöffnet. Schreib hier nur die Methoden, die letzte Klammer kommt von selbst dazu.' : '';
-  return `${A.given ? `<details class="hint" style="margin-top:14px"><summary>Vorgegebener Teil (${A.givenLines - 1} Zeilen).${kl}</summary><pre style="white-space:pre;overflow-x:auto">${esc(A.given)}</pre></details>` : ''}
-  <textarea id="edit" aria-label="Dein Code" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(st(A.id)[codeKey()] || skeleton())}</textarea>
+  return `${A.given ? `<details class="hint" style="margin-top:14px"><summary>Vorgegebener Teil (${A.givenLines - 1} ${A.givenLines === 2 ? 'Zeile' : 'Zeilen'}).${kl}</summary><pre style="white-space:pre;overflow-x:auto">${esc(A.given)}</pre></details>` : ''}
+  <textarea id="edit" aria-label="Dein Code" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(!nochmal && st(A.id)[codeKey()] || skeleton())}</textarea>${st(A.id)[codeKey() + 'V'] ? `<details class="hint" style="margin-top:14px"><summary>Dein Code vom letzten Mal</summary><pre style="white-space:pre;overflow-x:auto">${esc(st(A.id)[codeKey() + 'V'])}</pre></details>` : ''}
   <div class="act"><button class="go" id="run">Ausführen und testen</button><button id="hint">${hint < 4 ? 'Hinweis: ' + HN[hint] : 'Alle Hinweise gezeigt'}</button><button id="reset">Neu anfangen</button></div><div class="res" id="res" role="status"></div><div id="hints">${hintHtml()}</div>`;
 }
 const feldText = v => '[' + v.map(x => Array.isArray(x) ? feldText(x) : x).join(', ') + ']';
 const show = t => t.name || Object.values(t).map(v => Array.isArray(v) ? feldText(v) : `„${v}“`).join(' und ');
 const resText = r => r.result.ergebnis !== undefined ? r.result.ergebnis : r.out ? (B.graph ? r.out.trim().split(/\s*\n/).join(' | ') : r.out.trim().split('\n').slice(-1)[0].trim()) || 'leer' : r.result.a ? '[' + r.result.a.join(', ') + ']' : 'nichts';
+const norm0 = c => c.replace(/\s+/g, '');
 function runOwn() {
   const code = $('edit').value; st(A.id)[codeKey()] = code; save(A.id); load(code);
-  const T = A.tests.map((t, i) => { const r = trial(code, i), want = ref(A, i); return { t, r, want, ok: out(r) === out(want) }; }), good = T.filter(x => x.ok).length;
-  const E = T.find(x => x.r.error);
-  $('res').innerHTML = `<b class="${good === T.length ? 'ok' : 'no'}">${good} von ${T.length} Tests bestanden.</b>${good === T.length ? ' Dein Code läuft links auf der Bühne.' : ''}<ul>${T.map(x => `<li class="${x.ok ? 'ok' : 'no'}">Eingabe ${esc(show(x.t))}: ${x.r.error ? `Fehler in Zeile ${ownLine(x.r.error.line)}: ${esc(x.r.error.msg)}` : x.ok ? 'richtig' : `erwartet <code>${esc(resText(x.want))}</code>, bekommen <code>${esc(resText(x.r))}</code>`}</li>`).join('')}</ul>`;
-  if (good === T.length && !E) done('c');
+  const { T, extra, anders: verf, ok } = Pruefung.eigen(A, wrap(code)), good = T.filter(x => x.ok).length, c = x => `<code>${esc(x)}</code>`;
+  const zusatz = extra ? `<li class="no">Randfall, Eingabe ${esc(Pruefung.eingabe(extra.t))}: ${extra.r.error ? `Fehler in Zeile ${ownLine(extra.r.error.line)}: ${esc(extra.r.error.msg)}` : `erwartet ${c(resText(extra.want))}, bekommen ${c(resText(extra.r))}`}</li>` : '';
+  const kopf = good < T.length ? `<b class="no">${good} von ${T.length} Tests bestanden.</b>` : extra ? `<b class="no">Alle ${T.length} Tests bestanden, aber ein Randfall geht schief.</b>` : verf ? `<b class="no">Ergebnis richtig, aber anderer Ablauf als ${A.lang === 'java' || B.graph || A.herkunft ? 'in der Vorlage' : 'auf der Folie'}. Darum gibt es noch keinen Haken.</b> ${esc(verf.text)}` : `<b class="ok">${good} von ${T.length} Tests bestanden.</b> Gleiches Verfahren wie ${A.lang === 'java' || B.graph || A.herkunft ? 'in der Vorlage' : 'auf der Folie'}. Dein Code läuft links auf der Bühne.`;
+  $('res').innerHTML = `${kopf}<ul>${zusatz}${T.map(x => `<li class="${x.ok ? 'ok' : 'no'}">Eingabe ${esc(show(x.t))}: ${x.r.error ? `Fehler in Zeile ${ownLine(x.r.error.line)}: ${esc(x.r.error.msg)}` : x.gueltig ? `auch richtig: ${c(resText(x.r))}` : x.ok ? 'richtig' : `erwartet ${c(resText(x.want))}, bekommen ${c(resText(x.r))}`}</li>`).join('')}</ul>`;
+  if (norm0(code) !== norm0(skeleton())) { if (T.some(x => x.r.error && /diese Seite/.test(x.r.error.msg))) { /* gültiger Code, den nur die Seite nicht kann */ } else if (good < T.length || extra) wdhSetze(codeKey(), Wiederholung.falsch(wdhAlt(codeKey()), heute(), Date.now(), 'code')); else if (ok && nochmal) wdhSetze(codeKey(), Wiederholung.richtig(wdhAlt(codeKey()), heute(), Date.now())); if (ok && st(A.id)[codeKey() + 'V']) { delete st(A.id)[codeKey() + 'V']; save(A.id); } }
+  if (ok) done('c');
 }
 function panel() {
+  frisch.clear(); if (nochmal !== A.id || mode !== 'c') nochmal = null;
+  tippZu();
   const f = ohneCode(B) ? '' : B.graph && mode !== 'c' ? `<div class="form" role="group" aria-label="Darstellung"><button id="f-p" aria-pressed="${!!A.graph}">Pseudocode der Folie</button><button id="f-c" aria-pressed="${!A.graph}">${NAME[lang()]}</button></div>` : '';
   const nur = ohneCode(B) ? '<p class="b11">Hier gibt es bewusst nur den Pseudocode. Den Programmcode zu schreiben ist eine gute Übung.</p>' : '';
   $('panel').innerHTML = f + nur + `<div class="head"><span>${kind()}</span><span>${quelle()}</span></div>` + (mode === 's' ? listing() : mode === 'l' ? gapView() : codeView()) + (mode === 'c' ? '' : '<div class="kette" id="kette" hidden></div>');
   ['s', 'l', 'c'].forEach(m => $('t-' + m).setAttribute('aria-selected', m === mode));
   if (f) { $('f-p').onclick = () => { form0[B.id] = 'pseudo'; neu(); }; $('f-c').onclick = () => { form0[B.id] = 'code'; neu(); }; }
   if ($('check')) {
-    const keep = () => { st(A.id)[gapKey()] = [...document.querySelectorAll('.gap')].map(e => e.value); save(A.id); };
-    $('panel').querySelectorAll('.gap').forEach(e => { e.oninput = () => { e.classList.remove('ok', 'no'); keep(); }; e.onkeydown = k => { if (k.key === 'Enter') checkGaps(); }; });
+    const keep = k => { const alt = st(A.id)[gapKey()] || []; st(A.id)[gapKey()] = [...document.querySelectorAll('.gap')].map((e, i) => k === undefined || i === k ? e.value : alt[i] || ''); save(A.id); };      // nur die geänderte Lücke, sonst gingen Lücken vom anderen Gerät verloren
+    $('panel').querySelectorAll('.gap').forEach(e => { e.oninput = () => { frisch.add(+e.dataset.k); e.classList.remove('ok', 'no'); keep(+e.dataset.k); }; e.onkeydown = k => { if (k.key === 'Enter') checkGaps(); }; });
     $('check').onclick = checkGaps;
-    $('solve').onclick = () => { const g = gaps(), e = [...document.querySelectorAll('.gap')].find((x, k) => !g[k].some(a => norm(a) === norm(x.value))); if (!e) return checkGaps(); e.value = g[e.dataset.k][0]; e.classList.remove('no'); e.focus(); keep(); $('res').innerHTML = `Lücke ${+e.dataset.k + 1}: <code>${esc(e.value)}</code>`; };
+    $('solve').onclick = () => { const g = gaps(), E = [...document.querySelectorAll('.gap')], gut = A.graph ? [] : Pruefung.luecken(A, E.map(x => x.value)).ok, e = E.find((x, k) => !gut[k] && !g[k].some(a => norm(a) === norm(x.value))); if (!e) return checkGaps(); e.value = g[e.dataset.k][0]; e.classList.remove('no'); e.focus(); keep(+e.dataset.k); frisch.delete(+e.dataset.k); wdhFalsch(+e.dataset.k); $('res').innerHTML = `Lücke ${+e.dataset.k + 1}: <code>${esc(e.value)}</code>`; };
     $('clear').onclick = () => { $('panel').querySelectorAll('.gap').forEach(e => { e.value = ''; e.classList.remove('ok', 'no'); }); $('res').textContent = ''; keep(); };
   }
   if ($('edit')) {
@@ -377,7 +425,7 @@ const zeig = v => !Array.isArray(v) ? v : Array.isArray(v[0]) ? v.map(z => z.joi
 function form() {
   const f = $('form'); if (A.graph || !A.felder.length) { f.innerHTML = ''; f.hidden = true; return; } f.hidden = false; const v = inputs();
   f.innerHTML = A.felder.map(x => `<label>${esc(x[1])}<input id="in-${x[0]}" value="${esc(zeig(v[x[0]]))}" autocomplete="off"></label>`).join('') + `<button>Übernehmen</button><button type="button" id="demo">${A.demoText || 'Folienbeispiel'}</button><div id="inerr" role="status"></div>`;
-  f.onsubmit = e => { e.preventDefault(); try { const o = {}; A.felder.forEach(x => o[x[0]] = parseField(x, $('in-' + x[0]).value)); if (A.pruefe) A.pruefe(o); st(A.id).inp = o; save(A.id); $('inerr').textContent = ''; load(mode === 'c' && $('edit') && own ? $('edit').value : undefined); } catch (x) { $('inerr').textContent = x.message; } };
+  f.onsubmit = e => { e.preventDefault(); try { const o = {}; A.felder.forEach(x => o[x[0]] = parseField(x, $('in-' + x[0]).value)); if (A.pruefe) A.pruefe(o); st(A.id).inp = o; save(A.id); $('inerr').textContent = ''; if (A.chips) { form(); $('in-' + A.felder[0][0]).focus({ preventScroll: true }); } load(mode === 'c' && $('edit') && own ? $('edit').value : undefined); } catch (x) { $('inerr').textContent = x.message; } };
   if (A.chips) {
     const C = A.chips(v).map(([t, o, von]) => ({ t, o: typeof o === 'string' ? { ops: o } : o, von })), an = c => Object.keys(c.o).every(k => JSON.stringify(c.o[k]) === JSON.stringify(v[k]));
     const knopf = c => `<button type="button" data-c="${C.indexOf(c)}" aria-pressed="${an(c)}">${esc(c.t)}</button>`, akt = C.find(c => an(c) && c.von === 'klausur'), karte = akt && (KLAUSUREN[B.id] || []).find(k => akt.t.startsWith(k.wo));
@@ -520,6 +568,10 @@ function waehler() {
     neu(); const q = $('fassung').querySelector(`[data-w="${k}"]`); if (q) q.focus();
   };
 }
+/* ---------- Auto, Hell, Dunkel ---------- */
+const THEMA = { auto: ['Auto', 'light'], light: ['Hell', 'dark'], dark: ['Dunkel', 'auto'] }, thema = () => THEMA[setz().thema] ? setz().thema : 'auto';
+function themaZeigen() { const t = thema(), r = document.documentElement; if (t === 'auto') delete r.dataset.thema; else r.dataset.thema = t; $('thema').innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="${t === 'dark' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"/>${t === 'auto' ? '<path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/>' : ''}</svg><span>${THEMA[t][0]}</span>`; $('thema').setAttribute('aria-label', `Farben: ${THEMA[t][0]}. Umschalten auf ${THEMA[THEMA[t][1]][0]}`); }
+$('thema').onclick = () => { merke('thema', THEMA[thema()][1]); themaZeigen(); };
 function sprache() { ['cpp', 'java'].forEach(l => $('l-' + l).setAttribute('aria-pressed', lang() === l)); }
 ['cpp', 'java'].forEach(l => $('l-' + l).onclick = () => { if (lang() === l) return; st('einstellung').lang = l; save('einstellung'); hint = 0; sprache(); way(); neu(); aufgaben(true); });
 const go = id => { if (location.hash === '#' + id) open(id); else location.hash = id; };
@@ -529,5 +581,5 @@ $('prev').onclick = () => go(ALL[ALL.indexOf(B) - 1].id); $('next').onclick = ()
 ['s', 'l', 'c'].forEach(m => $('t-' + m).onclick = () => { mode = m; hint = 0; neu(); });
 addEventListener('hashchange', () => { open(location.hash.slice(1)); if (scrollY > 500) scrollTo(0, 0); });
 let start = location.hash.slice(1); if (!byId[start]) { try { start = localStorage.getItem('ad-labor-zuletzt'); } catch { /* egal */ } } 
-sprache(); knoepfe(); way(); open(byId[start] ? start : 'insertion-sort');
+sprache(); knoepfe(); themaZeigen(); way(); wdhKnopf(); open(byId[start] ? start : 'insertion-sort');
 }
