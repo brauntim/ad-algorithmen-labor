@@ -49,7 +49,7 @@ for (const a of ALGOS.filter(x => (x.von || x.id) === 'quicksort')) for (const v
 }
 
 /* Schalter „Laufvariablen“: an zeigt beschriftete Pfeile, aus keinen, in beiden Ansichten und beiden Sprachen */
-for (const a of ALGOS.filter(Szenen.mitLauf)) for (const v of [a, a.java]) for (const fein of v.view === 'text' ? [false] : [false, true]) {
+for (const a of ALGOS.filter(Szenen.mitLauf)) for (const v of [a, a.java]) for (const fein of [false, true]) {
   const r = schritte(v, v.start), B = Szenen.rahmen(v, r.steps, { fein, own: false, res: r.result.ergebnis, eingabe: v.start, satz: () => '' }), zahl = an => { Szenen.LAUF.an = an; const n = B.reduce((x, f) => x + f.bild(760).items.filter(d => /^zeiger-/.test(d.id)).length, 0); Szenen.LAUF.an = true; return n; };
   pruefe(`${v.id} ${v.lang} ${fein ? 'Zeile für Zeile' : 'Ablauf'}: Laufvariablen aus`, zahl(false) === 0, zahl(false)); pruefe(`${v.id} ${v.lang} ${fein ? 'Zeile für Zeile' : 'Ablauf'}: Laufvariablen an`, zahl(true) > 0, 'keine Pfeile');
 }
@@ -94,4 +94,18 @@ for (const a0 of ALGOS.filter(x => ['insertion-sort', 'bubble-sort', 'selection-
   });
   if (!fein && /insertion|merge/.test(a.id) && !problem && eingabe.a.length > 2 && !doppelt) problem = 'keine alte Kopie markiert';
   pruefe(`${a.id} ${a.lang} ${fein ? 'Zeile für Zeile' : 'Ablauf'} [${eingabe.a}]: Balken = Feld`, !problem, problem);
+}
+
+/* Textsuche, Zeile für Zeile: Bei jedem Schritt mit i oder j im Feld steht der Pfeil auch genau dort */
+for (const a of ALGOS.filter(x => x.id === 'naive-suche' || x.id === 'boyer-moore')) for (const v of [a, a.java]) for (const eingabe of [v.start, ...v.tests]) {
+  const r = schritte(v, eingabe), B = Szenen.rahmen(v, r.steps, { fein: true, own: false, eingabe, satz: () => '' }), wert = (s, n) => { const x = s.vars.find(q => q.n === n); return x && /^-?\d+$/.test(x.v) ? +x.v : undefined; };
+  let problem = '', bau = 0, pfeile = 0;
+  B.forEach((f, k) => {
+    const s = r.steps[f.i], i = wert(s, 'i'), j = wert(s, 'j'), feld = n => (s.arrays.find(x => x.name === n) || { a: [] }).a, I = f.bild(760).items, bei = id => I.find(d => d.id === id), pfeil = n => I.find(d => d.t && new RegExp(`(^|\\W)${n}($|\\W)`).test(d.t) && /ptr/.test(d.c)); if (problem) return;
+    if (!I.length) problem = `Bild ${k} ist leer`; if (!feld('Text').length) return;
+    const muster = bei('M0'); if (j !== undefined && muster && j >= 0 && j < feld('Muster').length) { const p = pfeil('j'); pfeile++; if (!p || Math.abs(p.x - bei('M' + j).x) > 1) problem = `Bild ${k}: j = ${j} steht falsch`; }
+    if (i === undefined || i < 0) return; const ziel = !muster ? bei('r0i' + i) : v.id === 'boyer-moore' && j === undefined ? bei('M' + i) : bei('T' + i); if (!muster) bau++;
+    const p = pfeil('i'); if (ziel) { pfeile++; if (!p || Math.abs(p.x - ziel.x) > 1) problem = `Bild ${k}: i = ${i} steht falsch`; } else if (p) problem = `Bild ${k}: i = ${i} liegt außerhalb, hat aber einen Pfeil`;
+  });
+  pruefe(`${v.id} ${v.lang}: Pfeile bei jeder Zeile, Eingabe ${JSON.stringify(eingabe)}`, !problem && pfeile > 0 && (v.id !== 'boyer-moore' || bau > 0), problem || `${pfeile} Pfeile`);
 }

@@ -308,7 +308,8 @@ function table() {
 }
 /* ---------- Laufvariablen ein und aus ---------- */
 const laufAn = () => setz().lauf !== 'aus';
-function laufZeigen() { const b = $('lauf'), an = laufAn(); Szenen.LAUF.an = an; b.hidden = own || !Szenen.mitLauf(A) || A.view === 'text' && ansicht() === 'zeilen'; b.setAttribute('aria-pressed', an); b.textContent = `Laufvariablen: ${an ? 'an' : 'aus'}`; }
+function laufZeigen() { const b = $('lauf'), fein = ansicht() === 'zeilen', an = fein || laufAn(); Szenen.LAUF.an = an; b.hidden = fein || own || !Szenen.mitLauf(A);      // „Zeile für Zeile“: immer an, der Knopf gilt nur für „Ablauf“
+  b.setAttribute('aria-pressed', an); b.textContent = `Laufvariablen: ${an ? 'an' : 'aus'}`; }
 $('lauf').onclick = () => { merke('lauf', laufAn() ? 'aus' : 'an'); laufZeigen(); draw(); };
 /* ---------- Abspielen ---------- */
 const takt = () => (ansicht() === 'zeilen' ? 1700 : 1800) / tempo();                       // Zeit je Bild
