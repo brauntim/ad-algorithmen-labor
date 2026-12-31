@@ -67,6 +67,7 @@ svg text{font:600 14px var(--mono);fill:#fff;text-anchor:middle;dominant-baselin
 .ctl output{font:400 14px var(--mono);color:var(--dim);min-width:74px;text-align:center}
 .kopf{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}.kopf span,#dauer,.tempo span{color:var(--dim);font-size:15px}
 .klein button{min-height:36px;padding:0 13px;font-size:15px}.tempo{display:flex;align-items:center;gap:8px;margin-left:auto}
+.schalter{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}.schalter button{min-height:36px;padding:0 12px;font-size:15px;background:none;border-color:#5f8ad8;color:#fff}.schalter button[aria-pressed=true]{background:#fff;color:#0b2c6b;border-color:#fff}
 .breit .grid{grid-template-columns:minmax(0,1fr)}@media(min-width:1000px){.breit .grid:has(>.anders:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(340px,31%)}.breit .anders{grid-area:1/2;font-size:15px}.breit .anders~section[aria-label=Ablauf]{grid-area:1/1}.breit .klappen details{flex:1 1 100%}}.breit .panel{display:none}.breit .view{min-height:330px}
 .breit .say{font-size:21px;font-weight:500;min-height:74px}
 .legende{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--dim)}.legende i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:7px;vertical-align:-2px;background:var(--f)}
@@ -107,8 +108,8 @@ details>summary{cursor:pointer;font-weight:600;padding:5px 0;width:fit-content}.
 .lang{background:var(--stage)}
 .form{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--line)}.form button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0;color:var(--mut);font-weight:600}.form button[aria-pressed=true]{color:var(--ink);border-color:var(--act)}
 .b11{padding:10px 16px 0;color:var(--mut);font-size:15px}.lose{margin-top:10px}
-.gap{font:600 16px var(--mono);border:0;border-bottom:2px solid var(--act);background:var(--soft);height:30px;padding:0 5px;border-radius:4px 4px 0 0}
-.tipp{display:inline-grid;place-items:center;position:relative;width:20px;height:20px;min-height:0;padding:0;margin:0 3px 0 4px;border:1.5px solid var(--act);border-radius:50%;background:none;color:var(--act);font:600 13px/1 "Red Hat Text",system-ui,sans-serif;vertical-align:middle}.tipp::after{content:"";position:absolute;inset:-9px -5px}.tipp[aria-expanded=true]{background:var(--act);color:var(--actink)}
+.gap{vertical-align:middle;font:600 16px var(--mono);border:0;border-bottom:2px solid var(--act);background:var(--soft);height:30px;padding:0 5px;border-radius:4px 4px 0 0}
+.ecke{display:inline-block;position:relative;width:0;height:30px;vertical-align:middle}.tipp{position:absolute;left:-8px;top:-5px;z-index:1;width:13px;height:13px;min-height:0;padding:0;border:1px solid var(--mut);border-radius:50%;background:var(--bg);color:var(--mut);font:600 9px/11px "Red Hat Text",system-ui,sans-serif;text-align:center}.tipp:hover,.tipp[aria-expanded=true]{background:var(--act);border-color:var(--act);color:var(--actink)}@media(pointer:coarse){.tipp{width:16px;height:16px;left:-9px;top:-7px;font-size:11px;line-height:14px}.tipp::after{content:"";position:absolute;inset:-9px -9px -3px}}
 #tipp{position:fixed;z-index:9;max-width:min(360px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 13px;font-size:15px;line-height:1.45;box-shadow:0 4px 18px #0006}
 .gap.ok{border-color:var(--ok);color:var(--ok)}.gap.no{border-color:var(--bad);color:var(--bad)}
 textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg);padding:14px 16px;font:400 16px/1.55 var(--mono);resize:vertical;white-space:pre;overflow:auto;tab-size:2}
@@ -150,7 +151,7 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 <div class="tabs" role="tablist"><button role="tab" id="t-s">Ansehen</button><button role="tab" id="t-l">Lücken</button><button role="tab" id="t-c">Selbst coden</button></div></div>
 <div id="fassung" class="fassung" hidden></div>
 <div class="grid"><aside id="anders" class="anders" aria-label="Herkunft und Unterschied zur Folie" hidden></aside><section aria-label="Ablauf">
-<div class="kopf"><div class="tabs klein" role="group" aria-label="Ansicht"><button id="v-ablauf">Ablauf</button><button id="v-zeilen">Zeile für Zeile</button></div><span id="phase"></span></div>
+<div class="kopf"><div class="tabs klein" role="group" aria-label="Ansicht"><button id="v-ablauf">Ablauf</button><button id="v-zeilen">Zeile für Zeile</button></div><div class="schalter"><button id="lauf" hidden></button></div><span id="phase"></span></div>
 <div class="say" id="say" aria-live="polite"></div>
 <div class="view" id="view"></div>
 <div class="vars" id="werte"></div>

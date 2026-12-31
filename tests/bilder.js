@@ -47,3 +47,15 @@ for (const a of ALGOS.filter(x => (x.von || x.id) === 'quicksort')) for (const v
   });
   pruefe(`${v.id} ${v.lang} [${eingabe.a}]: leere Teilfelder und fertige Werte`, !problem, problem);
 }
+
+/* Schalter „Laufvariablen“: an zeigt beschriftete Pfeile, aus keinen, in beiden Ansichten und beiden Sprachen */
+for (const a of ALGOS.filter(Szenen.mitLauf)) for (const v of [a, a.java]) for (const fein of v.view === 'text' ? [false] : [false, true]) {
+  const r = schritte(v, v.start), B = Szenen.rahmen(v, r.steps, { fein, own: false, res: r.result.ergebnis, eingabe: v.start, satz: () => '' }), zahl = an => { Szenen.LAUF.an = an; const n = B.reduce((x, f) => x + f.bild(760).items.filter(d => /^zeiger-/.test(d.id)).length, 0); Szenen.LAUF.an = true; return n; };
+  pruefe(`${v.id} ${v.lang} ${fein ? 'Zeile für Zeile' : 'Ablauf'}: Laufvariablen aus`, zahl(false) === 0, zahl(false)); pruefe(`${v.id} ${v.lang} ${fein ? 'Zeile für Zeile' : 'Ablauf'}: Laufvariablen an`, zahl(true) > 0, 'keine Pfeile');
+}
+
+/* Beim Umschalten verrutscht nichts: Alles außer den Pfeilen steht an derselben Stelle, die Bühne bleibt gleich groß */
+for (const a of ALGOS.filter(Szenen.mitLauf)) for (const fein of [false, true]) for (const w of BREITEN) {
+  const r = schritte(a, a.start), B = Szenen.rahmen(a, r.steps, { fein, own: false, res: r.result.ergebnis, eingabe: a.start, satz: () => '' }), bild = (f, an) => { Szenen.LAUF.an = an; const b = f.bild(w); Szenen.LAUF.an = true; return JSON.stringify([b.H, b.W, b.items.filter(d => !/^zeiger-/.test(d.id))]); };
+  const k = B.findIndex(f => bild(f, true) !== bild(f, false)); pruefe(`${a.id} ${fein ? 'Zeile für Zeile' : 'Ablauf'} ${w}: Umschalten verschiebt nichts`, k < 0, `Bild ${k}`);
+}
