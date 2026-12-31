@@ -84,7 +84,7 @@ function bilder(r) {
   const f = Szenen.farben(A), g = B.graph ? (/kruskal|prim/.test(A.id) ? [...(A.id === 'prim' ? [['schwarz', 'schwarz: schon im Baum']] : []), ['zug', 'Kante wird geprüft'], ['punkt', 'gestrichelt: gehört zum Baum']] : A.id === 'bellman-ford' ? [['hell', 'weiß: noch ∞'], ['grau', 'grau: schon erreicht'], ['zug', 'Kante wird geprüft'], ['dick', 'dick: Weg über den Vorgänger']] : [['hell', 'weiß: noch offen'], ['grau', 'grau: in Arbeit'], ['schwarz', 'schwarz: fertig'], ['zug', 'gerade dran'], A.id === 'dijkstra' ? ['dick', 'dick: Weg über den Vorgänger'] : ['punkt', 'gestrichelt: Weg der Suche']]) : f;
   const eigen = (own || fein) && !(['tree', 'list', 'hanoi', 'text'].includes(A.view) || ['heap', 'summe', 'matrizen'].includes(A.view) && !own);
   const gz = !B.graph ? [] : /^(bfs|dfs|topo)$/.test(A.id) ? [['fertig', 'gerade dazugekommen'], ['geht', 'gerade weggenommen']] : A.id === 'kruskal' ? [['fertig', 'Kante genommen'], ['schief', 'verworfen: gäbe einen Kreis']] : [['fertig', 'gerade geändert']]; $('legende').innerHTML = (own || fein && !B.graph ? (eigen ? [['cmp', 'wird verglichen'], ['zug', 'wurde geschrieben'], ...(!own && (A.von || A.id) === 'quicksort' ? [['fertig', 'steht endgültig']] : []), ...(!own && A.haelften ? [['klein', 'linke Hälfte, noch offen'], ['gross', 'rechte Hälfte, noch offen']] : [])] : f) : [...(A.id === 'dijkstra' ? g.filter(x => x[0] !== 'grau') : g), ...gz]).map(x => `<span><i class="${x[0]}"></i>${esc(x[1])}</span>`).join('');
-  document.body.classList.toggle('breit', mode === 's' && !fein); laufZeigen(); knoepfe(); draw();
+  document.body.classList.toggle('breit', mode === 's' && !fein); knoepfe(); draw();
 }
 /* ---------- Bühne ---------- */
 const V = (s, n) => { const v = s.vars.filter(x => x.n === n); return v.length ? v[v.length > 1 ? v.findIndex(x => !x.member) : 0].v : undefined; };
@@ -306,10 +306,6 @@ function table() {
   steps.slice(0, fr[idx] ? fr[idx].i + 1 : 0).filter(isRow).forEach(s => { const a = get(s); if (a) list.push(a); });
   el.innerHTML = `<table>${list.map((r, i) => `<tr>${r.map((v, k) => `<td class="${i && list[i - 1][k] !== v ? 'c' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>` + (list.length ? '' : 'Noch keine Zeile fertig.');
 }
-/* ---------- Laufvariablen ein und aus ---------- */
-const laufAn = () => setz().lauf !== 'aus';
-function laufZeigen() { const b = $('lauf'), an = laufAn(); Szenen.LAUF.an = an; b.hidden = own || !Szenen.mitLauf(A) || A.view === 'text' && ansicht() === 'zeilen'; b.setAttribute('aria-pressed', an); b.textContent = `Laufvariablen: ${an ? 'an' : 'aus'}`; }
-$('lauf').onclick = () => { merke('lauf', laufAn() ? 'aus' : 'an'); laufZeigen(); draw(); };
 /* ---------- Abspielen ---------- */
 const takt = () => (ansicht() === 'zeilen' ? 1700 : 1800) / tempo();                       // Zeit je Bild
 const dauer = () => { const t = Math.round(fr.length * takt() / 1000); return t < 60 ? t + ' s' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} min`; };
@@ -338,9 +334,9 @@ const kind = () => A.herkunft ? `${NAME[A.lang]}: ${A.herkunft}` : B.graph && !A
 const gaps = () => [...A.gapCode.matchAll(/⟦([^⟧]*)⟧/g)].map(m => A.graph && !m[1].startsWith('|') ? m[1].split('|') : [m[1]]);
 const norm = s => A.graph ? s.replace(/\s+/g, '').replace(/;$/, '').replace(/−|–/g, '-').toLowerCase() : Pruefung.knapp(s);     // im Code zählt groß und klein, im Pseudocode nicht
 function gapView() {
-  let n = 0; const saved = st(A.id)[gapKey()] || [], g = gaps(), off = A.givenLines || 0, neu = neueZeilen();
+  let n = 0; const saved = st(A.id)[gapKey()] || [], g = gaps(), off = A.givenLines || 0;
   const giv = A.given ? (A.given + '\n').split('\n').map((l, i) => `<div data-n="${i + 1}" class="giv">${paint(l)}</div>`).join('') : '';
-  return `${neu.size ? '<p class="codeleg"><i></i> anders als auf der Folie</p>' : ''}<div class="code" aria-label="Code mit Lücken">${giv}${A.gapCode.split('\n').map((l, i) => `<div data-n="${off + i + 1}" class="${neu.has(off + i + 1) ? 'neuz' : ''}">${l.split(/⟦[^⟧]*⟧/).map(paint).reduce((a, b) => { const k = n++; return `${a}<input class="gap" id="gap-${k}" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(4, g[k][0].length + 2)}ch" value="${esc(saved[k] || '')}"><span class="ecke"><button type="button" class="tipp" data-tipp="${k}" aria-label="Hinweis zu Lücke ${k + 1}" aria-expanded="false">i</button></span>${b}`; })}</div>`).join('')}${A.end ? `<div class="giv">${A.end}</div>` : ''}</div>
+  return `<div class="code" aria-label="Code mit Lücken">${giv}${A.gapCode.split('\n').map((l, i) => `<div data-n="${off + i + 1}">${l.split(/⟦[^⟧]*⟧/).map(paint).reduce((a, b) => { const k = n++; return `${a}<input class="gap" id="gap-${k}" data-k="${k}" aria-label="Lücke ${k + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(4, g[k][0].length + 2)}ch" value="${esc(saved[k] || '')}"><span class="ecke"><button type="button" class="tipp" data-tipp="${k}" aria-label="Hinweis zu Lücke ${k + 1}" aria-expanded="false">i</button></span>${b}`; })}</div>`).join('')}${A.end ? `<div class="giv">${A.end}</div>` : ''}</div>
   <div class="act"><button class="go" id="check">Lücken prüfen</button><button id="solve">Lösung einer Lücke zeigen</button><button id="clear">Leeren</button></div><div class="res" id="res" role="status"></div>`;
 }
 const VORLAGE = () => A.lang === 'java' || B.graph || A.herkunft ? 'In der Vorlage' : 'Auf der Folie';
@@ -543,7 +539,7 @@ function anders(r) {
   const karte = F.quelleKurz && (KLAUSUREN[B.id] || []).findIndex(k => F.quelleKurz === k.wo);
   el.innerHTML = A.woher ? `<p>${mk('folie')} Auf den Folien steht nur <code>Heapify</code> als Code (V8 S. 14). ${mk('vorlesung')} ${A.woher.filter(x => x[2].some(q => q[0] === 'vorlesung')).map(x => `<code>${x[0]}</code>`).join(', ').replace(/, (?=[^,]*$)/, ' und ')} nennt die Vorlesung nur beim Namen, den Code habe ich geschrieben. ${mk('eigen')} ${A.woher.filter(x => x[2].every(q => q[0] === 'eigen')).map(x => `<code>${x[0]}</code>`).join(', ').replace(/, (?=[^,]*$)/, ' und ')} sind ganz von mir. <a href="#woher" data-hin="woher">Übersicht je Funktion</a></p><div class="klappen">${legende()}</div>`
     : F === B ? `<p>${mk('folie')} <b>Wie auf der Folie:</b> Das ist genau der Code aus der Vorlesung (${wo}).${java} Klick oben etwas anderes an, dann steht hier, was sich gegenüber der Folie ändert.</p><div class="klappen">${stabil(r)}${legende()}</div>`
-    : `<p class="titel">${mk(F.marke)} <b>Anders als auf der Folie: ${esc(name)}</b>${F.quelleKurz ? ` <span>${esc(F.quelleKurz)}</span>` : ''}</p>${F.frage ? `<p><b>${F.marke === 'eigen' ? 'Frage' : 'Aufgabe'}:</b> ${esc(F.frage)}${karte >= 0 && karte !== false && F.marke !== 'eigen' ? ` <a href="#karte-${karte}" data-karte="${karte}">Zur Aufgabe mit Lösung</a>` : ''}</p>` : ''}<p><b>Was anders ist:</b> ${esc(F.fix)}</p><div class="klappen">${zeilenVergleich()}${stabil(r)}</div>`;
+    : `<p class="titel">${mk(F.marke)} <b>Anders als auf der Folie: ${esc(name)}</b>${F.quelleKurz ? ` <span>${esc(F.quelleKurz)}</span>` : ''}</p>${F.frage ? `<p><b>${F.marke === 'eigen' ? 'Frage' : 'Aufgabe'}:</b> ${esc(F.frage)}${karte >= 0 && karte !== false && F.marke !== 'eigen' ? ` <a href="#karte-${karte}" data-karte="${karte}">Zur Aufgabe mit Lösung</a>` : ''}</p>` : ''}<p><b>Was anders ist:</b> ${esc(F.fix)}</p><div class="klappen">${mode === 's' ? zeilenVergleich() : ''}${stabil(r)}</div>`;
   el.querySelectorAll('summary').forEach(z => z.onclick = () => { offen[z.parentNode.dataset.k] = !z.parentNode.open; });
   el.querySelectorAll('[data-folge]').forEach(b => b.onclick = () => { st(A.id).inp = { ...inputs(), a: b.dataset.folge.split(' ').map(Number) }; save(A.id); offen.stabil = true; form(); load(mode === 'c' && $('edit') && own ? $('edit').value : undefined); spiel(); });
 }
