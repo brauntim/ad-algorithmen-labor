@@ -159,7 +159,7 @@ B.push({
   run(g, st) {
     const A = adj(g.n, g.E, false), k = Array(g.n).fill(INF), pred = Array(g.n).fill(null), col = Array(g.n).fill(0), heaps = []; k[0] = 0; const H = minHeap(g.n, v => k[v]);
     const tree = () => pred.map((q, v) => q === null || !col[v] ? null : key(q, v)).filter(Boolean);
-    const s = (line, note, x) => st({ line, note, col: [...col], lab: k.map((_, i) => 'v' + i), own: true, tree: tree(), heap: H.h.map(v => ['v' + v, z(k[v])]), rows: [heapRow(H, k), ['pred', pred.map(N).join(', ')]], ...x });
+    const s = (line, note, x) => st({ line, note, col: [...col], lab: k.map((_, i) => 'v' + i), own: true, tree: tree(), heap: H.h.map(v => ['v' + v, z(k[v])]), tab: k.map(z), rows: [heapRow(H, k), ['pred', pred.map(N).join(', ')]], ...x });
     s(5, 'Start bei v0 mit Key 0, alle anderen ∞. Der Min-Heap ist gebaut.'); heaps.push([...H.h]);
     while (H.h.length) {
       const u = H.extract(); col[u] = 2; s(7, `v${u} hat den kleinsten Key (${k[u]})${pred[u] === null ? '' : ` und kommt über v${pred[u]} in den Baum`}.`, { cur: u });

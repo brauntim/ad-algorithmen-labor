@@ -52,11 +52,11 @@ root.ALGOS.push(A);
 
 /* ---------- Bild: D und P nebeneinander, am Handy untereinander ---------- */
 if (!root.Szenen) return;
-const { S, werkzeug: { V, txt } } = root.Szenen, z = v => v === 'MAX' ? '∞' : v === '?' ? '' : String(v).replace('-', '−'), kein = v => v === '-1' ? '–' : v === '?' ? '' : v;
+const { S, werkzeug: { V, txt, mitLeiste } } = root.Szenen, z = v => v === 'MAX' ? '∞' : v === '?' ? '' : String(v).replace('-', '−'), kein = v => v === '-1' ? '–' : v === '?' ? '' : v;
 const M = (s, n) => { const a = s.arrays.find(x => x.name === n); return a && a.rows && a.rows.map(r => [...r]); };
 const imLauf = s => V(s, 'k') !== undefined, neg = D => D && D.some((r, i) => +r[i] < 0);
 S['floyd-warshall'] = {
-  fein: 1, farben: [['cmp', 'dieser Weg wird geprüft'], ['neu', 'die zwei Teile des Umwegs über k'], ['zug', 'gerade verbessert'], ['teil', 'Zeile und Spalte k']],
+  fein: 1, farben: [['cmp', 'dieser Weg wird geprüft'], ['neu', 'die zwei Teile des Umwegs über k'], ['fertig', 'gerade verbessert'], ['chip', 'Zeile und Spalte k']],
   start: 'D ist die Gewichtsmatrix: 0 auf der Diagonale, ∞ wo keine Kante ist. P merkt sich zu jedem Weg den Vorgänger des Ziels. Zeile = von, Spalte = nach.',
   ende: s => neg(M(s, 'D')) ? 'Fertig, aber auf der Diagonale steht eine negative Zahl: Es gibt einen negativen Zyklus, die Werte der betroffenen Paare bedeuten nichts.' : 'Fertig: In D stehen alle kürzesten Weglängen, in P die Vorgänger.',
   phase: s => { const k = V(s, 'k'), n = V(s, 'n'); return k === undefined ? 'Vorgänger der Kanten' : k < n ? `Runde k = ${k}` : 'Alle Runden fertig'; },
@@ -64,12 +64,12 @@ S['floyd-warshall'] = {
   capStill: s => { const k = V(s, 'k'), n = V(s, 'n'); return (k ? `Runde k = ${k - 1} ist fertig, das ist D(${k}). ` : 'Alle direkten Kanten sind eingetragen, das ist D(0). ') + (k < n ? `Jetzt darf jeder Weg auch über Knoten ${k} laufen.` : ''); },
   cap: (s, t) => /ist kürzer als|^Der Vorgänger von/.test(t) ? A.schoen(t) : '',
   modell(s, c, f) {
-    const D = M(s, 'D') || c.D, P = M(s, 'P') || c.P; c.D = D; c.P = P; const n = D.length, leer = () => D.map(r => r.map(() => '')), m = { D, P, d: leer(), p: leer(), text: '' }; if (f.art === 'start' || f.art === 'ende') return m;
+    const D = M(s, 'D') || c.D, P = M(s, 'P') || c.P; c.D = D; c.P = P; const n = D.length, leer = () => D.map(r => r.map(() => '')), m = { D, P, d: leer(), p: leer(), text: '', L: D.map((_, k) => ({ l: 'k=' + k })), nr: f.art === 'ende' ? n + 1 : f.art === 'start' || V(s, 'k') === undefined ? 0 : V(s, 'k') + 1 }; if (f.art === 'start' || f.art === 'ende') return m;
     const [k, i, j] = ['k', 'i', 'j'].map(x => V(s, x)), da = [i, j].every(x => x >= 0 && x < n);
-    if (k === undefined) { if (da) { m.d[i][j] = 'cmp'; if (s.wr.length) m.p[i][j] = 'zug'; } return m; }
-    if (k >= n) return m; m.k = k; for (let q = 0; q < n; q++) m.d[k][q] = m.d[q][k] = 'teil';
+    if (k === undefined) { if (da) { m.d[i][j] = 'cmp'; if (s.wr.length) m.p[i][j] = 'fertig'; } return m; }
+    if (k >= n) return m; m.k = k; for (let q = 0; q < n; q++) m.d[k][q] = m.d[q][k] = 'chip';
     if (!da) return m; const w = s.wr.length > 0, x = z(D[i][k]), y = z(D[k][j]);
-    m.d[i][k] = m.d[k][j] = 'neu'; m.d[i][j] = w ? 'zug' : 'cmp'; if (w && /^P/.test(s.src)) { m.p[k][j] = 'neu'; m.p[i][j] = 'zug'; m.d[i][j] = 'zug'; }
+    m.d[i][k] = m.d[k][j] = 'neu'; m.d[i][j] = w ? 'fertig' : 'cmp'; if (w && /^P/.test(s.src)) { m.p[k][j] = 'neu'; m.p[i][j] = 'fertig'; m.d[i][j] = 'fertig'; }
     m.text = w ? `über ${k}: ${x} + ${y[0] === '−' ? `(${y})` : y}` : `${i} → ${k} → ${j}: ${x === '∞' || y === '∞' ? 'kein Weg' : `${x} + ${y[0] === '−' ? `(${y})` : y} = ${z(+D[i][k] + +D[k][j])}`}, bisher ${z(D[i][j])}`; return m;
   },
   bild(m, W) {
@@ -80,7 +80,7 @@ S['floyd-warshall'] = {
       X.forEach((r, i) => { items.push(txt(id + 's' + i, sp(i), y0 + 33, i, m.k === i ? 'ptr' : 'idx'), txt(id + 'z' + i, x0 - 13, ze(i), i, m.k === i ? 'ptr' : 'idx')); r.forEach((v, j) => items.push({ k: 'box', id: id + i + ',' + j, x: sp(j), y: ze(i), w: sl - 4, h: h - 4, t: t(v), c: c[i][j] || 'leise' })); });
       H = Math.max(H, y0 + 58 + (n - .5) * h + 6);
     });
-    items.push(txt('rechnung', W / 2, H + 12, m.text, 'klein')); return { H: H + 26, items };
+    items.push(txt('rechnung', W / 2, H + 12, m.text, 'klein')); return mitLeiste(m, W, { H: H + 26, items });
   },
 };
 })(typeof window === 'undefined' ? globalThis : window);
