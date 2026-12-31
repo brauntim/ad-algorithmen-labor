@@ -271,7 +271,7 @@ function draw(dur = 0) {
   const f = fr[idx], s = f && sicht[f.i], p = f && sicht[f.i - 1], end = idx >= fr.length - 1; $('werte').innerHTML = '';
   if (!s) { if (buehne) buehne.leer(); $('view').innerHTML = '<p>Noch nichts ausgeführt.</p>'; $('say').innerHTML = runErr ? errText() : ''; $('phase').textContent = ''; }
   else { zeichne(f, s, p, dur); $('say').innerHTML = (f.html ? f.cap : esc(f.cap)) + (end && runErr ? '<br>' + errText() : ''); $('phase').textContent = f.phase || (ansicht() === 'zeilen' && s.kette && s.kette.length ? 'Du bist in ' + weit(s.kette[s.kette.length - 1].label) : ''); }
-  $('pos').value = idx; $('cnt').textContent = fr.length ? `${idx + 1} / ${fr.length}` : '';
+  $('pos').value = idx; $('cnt').textContent = fr.length ? `${String(idx + 1).padStart(String(fr.length).length)} / ${fr.length}` : '';
   $('back').disabled = $('null').disabled = idx <= 0; $('fwd').disabled = $('end').disabled = end;
   let rows = false, noch = false; for (let k = 0; k < fr.length; k++) if (rowIn(k)) { rows = true; if (k > idx) { noch = true; break; } } $('row').hidden = !rows; $('row').disabled = !noch;
   const box = $('panel').querySelector('.code'); if (box && s && !document.body.classList.contains('breit') && (mode === 's' || (mode === 'l' && !A.graph)) && !fr.fremd) { box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); const l = box.querySelector(`[data-n="${s.line}"]`); if (l) { l.classList.add('on'); const y = l.offsetTop; if (y < box.scrollTop + 20 || y > box.scrollTop + box.clientHeight - 60) box.scrollTop = y - box.clientHeight / 2; } }

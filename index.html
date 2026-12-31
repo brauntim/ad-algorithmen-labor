@@ -60,12 +60,12 @@ svg text{font:600 14px var(--mono);fill:#fff;text-anchor:middle;dominant-baselin
 .stack span+span::before{content:"→ "}.stack span:last-child{color:#fff;font-weight:600}
 .say{min-height:78px;padding:12px 2px 8px;font-size:17px;line-height:1.45}
 .say code{overflow-wrap:anywhere;font:600 15px var(--mono)}.say .y{color:#a8ffd9}.say .n{color:#ffb3c8}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.breit .ctl{position:sticky;bottom:0;background:var(--stage);padding-block:8px;z-index:2}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.breit .ctl{position:sticky;top:0;background:var(--stage);padding-block:8px;z-index:2}
 .ctl button{background:var(--s2);border-color:#5f8ad8;color:#fff;font-weight:600}
-.ctl .go{background:#fff;color:#0b2c6b;border-color:#fff;min-width:104px}
+.ctl .go{background:#fff;color:#0b2c6b;border-color:#fff;min-width:118px}
 #pos{display:block;width:100%;accent-color:var(--hot);height:36px;margin:8px 0 2px;cursor:pointer}
-.ctl output{font:400 14px var(--mono);color:var(--dim);min-width:74px;text-align:center}
-.kopf{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}.kopf span,#dauer,.tempo span{color:var(--dim);font-size:15px}
+.ctl output{font:400 14px var(--mono);color:var(--dim);min-width:74px;text-align:center;white-space:pre}#phase{margin-top:8px;min-height:1.55em}
+.kopf{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}.kopf span,#phase,.tempo span{color:var(--dim);font-size:15px}
 .klein button{min-height:36px;padding:0 13px;font-size:15px}.tempo{display:flex;align-items:center;gap:8px;margin-left:auto}
 .it.leise circle{fill:var(--s2);stroke:#7fb0ff;stroke-width:1.5}.it .val{paint-order:stroke;stroke:var(--s2);stroke-width:4px}
 .wids{display:grid;gap:14px;align-content:center;max-width:none!important}.wid{min-width:0}.kzr{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;align-items:center}.kz{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:40px;height:34px;padding:0 7px;border:1.5px solid #7fb0ff;border-radius:8px;font:600 14px var(--mono);color:#fff}.kz small{color:var(--dim);font:600 12px var(--mono)}.kz.neu{background:#5fdc9b;border-color:#5fdc9b;color:#071a3d}.kz.neu small,.kz.jetzt small,.kz.rot small{color:inherit}.kz.weg{border:2px dashed #5fdc9b;color:var(--dim)}.kz.jetzt{background:#ffd84d;border-color:#ffd84d;color:#071a3d}.kz.rot{background:#ff6b6b;border-color:#ff6b6b;color:#071a3d}.kz.drin{border-color:#5fdc9b;color:#8ff0bd}.kz.raus{opacity:.5;text-decoration:line-through}.nix{color:var(--dim);font-size:15px}
@@ -144,7 +144,7 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 .sm{color:var(--mut);font-size:15px}
 @container(max-width:640px){.paar{grid-template-columns:minmax(0,1fr)}.reihe span{width:100%}.tafel thead{display:none}.tafel tr{display:block;border-top:1px solid var(--line);padding:9px 0}.tafel tbody th,.tafel td{display:block;width:auto;border:0;padding:1px 0}.tafel td:empty{display:none}.tafel td::before{content:attr(data-t) ": ";color:var(--mut)}}
 @media(max-width:860px){.gruppe{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.code{max-height:46vh}.view{min-height:200px}}
-@media(max-width:560px){.breit .ctl{position:static}.bars{gap:3px}.bars>div{font-size:13px}.bars b{font-size:13px;overflow-wrap:anywhere}.way li{grid-template-columns:36px minmax(0,1fr)}.dots{grid-column:1/-1;padding-bottom:10px}.dots button{padding:0 10px}.anders{padding:10px 12px;font-size:15px}.wahl .tabs button{padding:0 9px;font-size:14px;flex:1 1 auto;min-width:fit-content}.karten article{padding:14px}.tabs{width:100%}.tabs button{flex:1;padding:0 6px}.tempo{width:100%;margin:0}.ctl>button{padding:0 11px}.ctl .go{min-width:98px}.breit .say{font-size:18px;min-height:62px}.breit .view{min-height:270px}header{padding-block:10px}header .wrap{gap:8px 12px}header h2{font-size:19px;flex:1}#thema{padding:0 13px}#thema span{display:none}.lang{width:auto!important}.lang button{padding:0 14px!important}main .wrap{padding-block:14px 22px}.top{margin-bottom:8px}.top p{font-size:14px}.view{padding:12px}}
+@media(max-width:560px){.breit .ctl{position:static}.bars{gap:3px}.bars>div{font-size:13px}.bars b{font-size:13px;overflow-wrap:anywhere}.way li{grid-template-columns:36px minmax(0,1fr)}.dots{grid-column:1/-1;padding-bottom:10px}.dots button{padding:0 10px}.anders{padding:10px 12px;font-size:15px}.wahl .tabs button{padding:0 9px;font-size:14px;flex:1 1 auto;min-width:fit-content}.karten article{padding:14px}.tabs{width:100%}.tabs button{flex:1;padding:0 6px}.tempo{width:100%;margin:0}.ctl>button{padding:0 11px}.ctl .go{min-width:104px}.breit .say{font-size:18px;min-height:62px}.breit .view{min-height:270px}header{padding-block:10px}header .wrap{gap:8px 12px}header h2{font-size:19px;flex:1}#thema{padding:0 13px}#thema span{display:none}.lang{width:auto!important}.lang button{padding:0 14px!important}main .wrap{padding-block:14px 22px}.top{margin-bottom:8px}.top p{font-size:14px}.view{padding:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><div class="wrap"><h2>AD Algorithmen-Labor</h2>
@@ -156,14 +156,15 @@ textarea{display:block;width:100%;min-height:360px;border:0;background:var(--bg)
 <div class="tabs" role="tablist"><button role="tab" id="t-s">Ansehen</button><button role="tab" id="t-l">Lücken</button><button role="tab" id="t-c">Selbst coden</button></div></div>
 <div id="fassung" class="fassung" hidden></div>
 <div class="grid"><aside id="anders" class="anders" aria-label="Herkunft und Unterschied zur Folie" hidden></aside><section aria-label="Ablauf">
-<div class="kopf"><div class="tabs klein" role="group" aria-label="Ansicht"><button id="v-ablauf">Ablauf</button><button id="v-zeilen">Zeile für Zeile</button></div><span id="phase"></span></div>
+<div class="kopf"><div class="tabs klein" role="group" aria-label="Ansicht"><button id="v-ablauf">Ablauf</button><button id="v-zeilen">Zeile für Zeile</button></div><span id="dauer"></span></div>
+<input id="pos" type="range" min="0" value="0" aria-label="Position im Ablauf">
+<div class="ctl"><button id="null" aria-label="Zum Anfang">⏮</button><button id="back" aria-label="Schritt zurück">◀</button><button id="play" class="go">Abspielen</button><button id="fwd" aria-label="Schritt vor">▶</button><button id="end" aria-label="Zum Ende">⏭</button><output id="cnt"></output><button id="row">Nächste Tabellenzeile</button>
+<div class="tempo"><span id="tl">Tempo</span><div class="tabs klein" id="tempo" role="group" aria-labelledby="tl"></div></div></div>
+<div id="phase"></div>
 <div class="say" id="say" aria-live="polite"></div>
 <div class="view" id="view"></div>
 <div class="vars" id="werte"></div>
 <div class="legende" id="legende"></div>
-<input id="pos" type="range" min="0" value="0" aria-label="Position im Ablauf">
-<div class="ctl"><button id="null" aria-label="Zum Anfang">⏮</button><button id="back" aria-label="Schritt zurück">◀</button><button id="play" class="go">Abspielen</button><button id="fwd" aria-label="Schritt vor">▶</button><button id="end" aria-label="Zum Ende">⏭</button><output id="cnt"></output><button id="row">Nächste Tabellenzeile</button>
-<div class="tempo"><span id="tl">Tempo</span><div class="tabs klein" id="tempo" role="group" aria-labelledby="tl"></div></div><span id="dauer"></span></div>
 <form id="form"></form></section>
 <section class="panel" id="panel"></section></div></div></main>
 <section class="info"><div class="wrap cols" id="info"></div></section>
